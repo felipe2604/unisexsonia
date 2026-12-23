@@ -1,0 +1,268 @@
+"use client";
+
+import { AppShell } from "@/components/app-shell";
+import type { ClientInput } from "@/lib/validation/client";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Search, UserRoundPlus, X } from "lucide-react";
+
+type ClientRecord = Omit<ClientInput, "active"> & {
+  id: string;
+  active: boolean;
+  isGeneric: boolean;
+};
+
+const emptyClient: ClientInput = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  email: "",
+  taxId: "",
+  billingAddress: "",
+  notes: "",
+  active: true,
+};
+
+export default function ClientsPage() {
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<ClientRecord | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const loadClients = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/clients?q=${encodeURIComponent(query)}`, { signal });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudieron cargar los clientes.");
+      setClients(result.clients);
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      setError(reason instanceof Error ? reason.message : "No se pudieron cargar los clientes.");
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void loadClients(controller.signal), 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadClients]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("nuevo") === "1") {
+      setEditorOpen(true);
+      window.history.replaceState({}, "", "/clientes");
+    }
+  }, []);
+
+  function startCreate() {
+    setEditing(null);
+    setMessage("");
+    setEditorOpen(true);
+  }
+
+  function startEdit(client: ClientRecord) {
+    setEditing(client);
+    setMessage("");
+    setEditorOpen(true);
+  }
+
+  async function saveClient(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    const formData = new FormData(event.currentTarget);
+    const payload = {
+      firstName: formData.get("firstName"),
+      lastName: formData.get("lastName"),
+      phone: formData.get("phone"),
+      email: formData.get("email"),
+      taxId: formData.get("taxId"),
+      billingAddress: formData.get("billingAddress"),
+      notes: formData.get("notes"),
+      active: formData.get("active") === "on",
+    };
+
+    try {
+      const response = await fetch(editing ? `/api/clients/${editing.id}` : "/api/clients", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el cliente.");
+      setEditorOpen(false);
+      setEditing(null);
+      setMessage(editing ? "Cliente actualizado." : "Cliente creado.");
+      await loadClients();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo guardar el cliente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deactivateClient(client: ClientRecord) {
+    if (!window.confirm(`¿Desactivar a ${client.firstName} ${client.lastName ?? ""}?`)) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/clients/${client.id}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo desactivar el cliente.");
+      setMessage("Cliente desactivado. Su historial se conserva.");
+      await loadClients();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo desactivar el cliente.");
+    }
+  }
+
+  const formValues = editing ?? emptyClient;
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-olive/65">Agenda y ficha de clientes</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink">Clientes</h1>
+          </div>
+          <button
+            type="button"
+            onClick={startCreate}
+            className="flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 font-semibold text-white hover:bg-olive/90"
+          >
+            <UserRoundPlus className="h-4 w-4" aria-hidden="true" />
+            Nuevo cliente
+          </button>
+        </div>
+
+        <div className="mt-6 flex min-h-11 items-center gap-2 rounded-md border border-olive/15 bg-white px-3">
+          <Search className="h-4 w-4 text-olive/60" aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Buscar clientes por nombre, teléfono o correo"
+            placeholder="Buscar por nombre, teléfono o correo"
+            className="min-h-11 w-full bg-transparent text-sm outline-none"
+          />
+        </div>
+
+        {message && <p role="status" className="mt-4 text-sm text-olive">{message}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+
+        <section className="mt-4 overflow-hidden rounded-lg border border-olive/10 bg-white">
+          <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-olive/10 bg-cream/70 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-ink/60 sm:grid">
+            <span>Cliente</span><span>Teléfono</span><span>Correo</span><span>Acciones</span>
+          </div>
+          {loading ? (
+            <p className="px-5 py-8 text-sm text-ink/60" role="status">Cargando clientes…</p>
+          ) : clients.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="font-medium text-ink">No hay clientes que mostrar</p>
+              <p className="mt-1 text-sm text-ink/55">
+                {query ? "Prueba con otro término de búsqueda." : "Añade un cliente para empezar."}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-olive/10">
+              {clients.map((client) => (
+                <li key={client.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[1.4fr_1fr_1.2fr_auto] sm:items-center sm:gap-4">
+                  <div>
+                    <p className="font-medium text-ink">{client.firstName} {client.lastName}</p>
+                    {client.isGeneric && <span className="text-xs text-ink/50">Cliente genérico</span>}
+                  </div>
+                  <p className="text-sm text-ink/70">{client.phone || "Sin teléfono"}</p>
+                  <p className="truncate text-sm text-ink/70">{client.email || "Sin correo"}</p>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => startEdit(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
+                      Editar
+                    </button>
+                    {!client.isGeneric && (
+                      <button type="button" onClick={() => void deactivateClient(client)} className="min-h-10 rounded px-3 text-sm text-red-700 hover:bg-red-50">
+                        Desactivar
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {editorOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl sm:p-7">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 id="client-editor-title" className="text-xl font-semibold text-ink">{editing ? "Editar cliente" : "Nuevo cliente"}</h2>
+              <button type="button" onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="rounded p-2 hover:bg-cream"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={saveClient} className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nombre *" name="firstName" required defaultValue={formValues.firstName} />
+              <Field label="Apellidos" name="lastName" defaultValue={formValues.lastName ?? ""} />
+              <Field label="Teléfono" name="phone" type="tel" defaultValue={formValues.phone ?? ""} />
+              <Field label="Correo electrónico" name="email" type="email" defaultValue={formValues.email ?? ""} />
+              <Field label="NIF/NIE" name="taxId" defaultValue={formValues.taxId ?? ""} />
+              <Field label="Dirección fiscal" name="billingAddress" defaultValue={formValues.billingAddress ?? ""} />
+              <label className="text-sm font-medium text-ink sm:col-span-2">
+                Observaciones
+                <textarea name="notes" rows={3} defaultValue={formValues.notes ?? ""} maxLength={2000} className="mt-1.5 w-full rounded-md border border-olive/20 px-3 py-2 outline-none focus:border-olive" />
+              </label>
+              {editing && (
+                <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
+                  <input type="checkbox" name="active" defaultChecked={editing.active} />
+                  Cliente activo
+                </label>
+              )}
+              {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
+              <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
+                <button type="button" onClick={() => setEditorOpen(false)} className="min-h-11 rounded-md border border-olive/20 px-4 text-sm font-medium">Cancelar</button>
+                <button type="submit" disabled={saving} className="min-h-11 rounded-md bg-olive px-4 text-sm font-semibold text-white disabled:opacity-60">
+                  {saving ? "Guardando…" : "Guardar cliente"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+function Field({
+  label,
+  name,
+  defaultValue,
+  type = "text",
+  required = false,
+}: {
+  label: string;
+  name: string;
+  defaultValue: string;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="text-sm font-medium text-ink">
+      {label}
+      <input
+        name={name}
+        type={type}
+        defaultValue={defaultValue}
+        required={required}
+        maxLength={name === "billingAddress" ? 1000 : 254}
+        className="mt-1.5 min-h-11 w-full rounded-md border border-olive/20 px-3 outline-none focus:border-olive"
+      />
+    </label>
+  );
+}

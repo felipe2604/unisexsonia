@@ -1,0 +1,186 @@
+"use client";
+
+import { AppShell } from "@/components/app-shell";
+import { useSession } from "next-auth/react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type TaxRate = { id: string; name: string; percentage: string };
+type ServiceRecord = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: string;
+  durationMinutes: number | null;
+  favorite: boolean;
+  taxRateId: string | null;
+  taxName: string | null;
+  taxPercentage: string | null;
+};
+
+export default function ServicesPage() {
+  const { data: session } = useSession();
+  const [services, setServices] = useState<ServiceRecord[]>([]);
+  const [rates, setRates] = useState<TaxRate[]>([]);
+  const [editing, setEditing] = useState<ServiceRecord | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const [serviceResponse, rateResponse] = await Promise.all([
+        fetch("/api/services"),
+        fetch("/api/tax-rates"),
+      ]);
+      const [serviceResult, rateResult] = await Promise.all([
+        serviceResponse.json(),
+        rateResponse.json(),
+      ]);
+      if (!serviceResponse.ok) throw new Error(serviceResult.error);
+      if (!rateResponse.ok) throw new Error(rateResult.error);
+      setServices(serviceResult.services);
+      setRates(rateResult.taxRates);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo cargar el catálogo.");
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    const payload = {
+      name: data.get("name"),
+      description: data.get("description"),
+      categoryId: "",
+      taxRateId: data.get("taxRateId"),
+      price: data.get("price"),
+      durationMinutes: data.get("durationMinutes") ? Number(data.get("durationMinutes")) : undefined,
+      favorite: data.get("favorite") === "on",
+      active: true,
+    };
+    try {
+      const response = await fetch(editing ? `/api/services/${editing.id}` : "/api/services", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el servicio.");
+      setFormOpen(false);
+      setEditing(null);
+      setNotice(editing ? "Servicio actualizado." : "Servicio creado.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo guardar el servicio.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deactivate(service: ServiceRecord) {
+    if (!window.confirm(`¿Desactivar «${service.name}»? El historial no se borrará.`)) return;
+    const response = await fetch(`/api/services/${service.id}`, { method: "DELETE" });
+    const result = await response.json();
+    if (!response.ok) {
+      setError(result.error ?? "No se pudo desactivar el servicio.");
+      return;
+    }
+    setNotice("Servicio desactivado.");
+    await load();
+  }
+
+  const isAdmin = session?.user?.role === "ADMINISTRADOR";
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-olive/65">Catálogo configurable</p>
+            <h1 className="mt-1 text-3xl font-semibold text-ink">Servicios</h1>
+          </div>
+          {isAdmin && (
+            <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-white">
+              Añadir servicio
+            </button>
+          )}
+        </div>
+        {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="mt-4 text-sm text-olive">{notice}</p>}
+        {!rates.length && !error && (
+          <p className="mt-5 rounded-md border border-sand bg-white p-4 text-sm text-ink/70">
+            Configura primero los tipos impositivos en Configuración para poder crear servicios.
+          </p>
+        )}
+        <div className="mt-5 overflow-hidden rounded-lg border border-olive/10 bg-white">
+          {services.length === 0 ? (
+            <p className="px-5 py-9 text-center text-sm text-ink/60">Aún no hay servicios en el catálogo.</p>
+          ) : (
+            <ul className="divide-y divide-olive/10">
+              {services.map((service) => (
+                <li key={service.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div>
+                    <p className="font-medium text-ink">{service.name}{service.favorite ? " · Favorito" : ""}</p>
+                    <p className="mt-1 text-sm text-ink/60">
+                      {service.durationMinutes ? `${service.durationMinutes} min · ` : ""}
+                      IVA {service.taxPercentage ?? "—"}% · {service.description || "Sin descripción"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <strong className="text-olive">{service.price} €</strong>
+                    {isAdmin && (
+                      <>
+                        <button type="button" onClick={() => { setEditing(service); setFormOpen(true); setError(""); }} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive">Editar</button>
+                        <button type="button" onClick={() => void deactivate(service)} className="min-h-10 rounded px-2 text-sm text-red-700">Desactivar</button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {formOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
+          <form onSubmit={save} className="my-auto grid max-h-[92vh] w-full max-w-lg gap-4 overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+            <h2 className="text-xl font-semibold text-ink">{editing ? "Editar servicio" : "Nuevo servicio"}</h2>
+            <label className="text-sm">Nombre *
+              <input name="name" required maxLength={160} defaultValue={editing?.name ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
+            </label>
+            <label className="text-sm">Descripción
+              <textarea name="description" rows={2} defaultValue={editing?.description ?? ""} className="mt-1 block w-full rounded border border-olive/20 p-3" />
+            </label>
+            <label className="text-sm">Precio al público (impuesto incluido) *
+              <input name="price" inputMode="decimal" required pattern="[0-9]{1,8}([.,][0-9]{1,2})?" defaultValue={editing?.price ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
+            </label>
+            <label className="text-sm">Tipo impositivo *
+              <select name="taxRateId" required defaultValue={editing?.taxRateId ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3">
+                <option value="" disabled>Selecciona un impuesto</option>
+                {rates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.percentage}%</option>)}
+              </select>
+            </label>
+            <label className="text-sm">Duración estimada (minutos)
+              <input name="durationMinutes" type="number" min="1" max="1440" defaultValue={editing?.durationMinutes ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="favorite" type="checkbox" defaultChecked={editing?.favorite ?? false} /> Servicio favorito
+            </label>
+            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
+              <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </AppShell>
+  );
+}
