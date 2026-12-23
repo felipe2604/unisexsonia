@@ -16,6 +16,7 @@ type Settings = {
   email: string | null;
 };
 type TaxRate = { id: string; name: string; percentage: string };
+type AppUser = { id: string; name: string; email: string; role: "ADMINISTRADOR" | "EMPLEADO"; active: boolean };
 const blankSettings: Settings = {
   commercialName: "Peluquería Unisex Sonia",
   legalName: "",
@@ -35,16 +36,23 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [users, setUsers] = useState<AppUser[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const [settingsResponse, ratesResponse] = await Promise.all([
+      const [settingsResponse, ratesResponse, usersResponse] = await Promise.all([
         fetch("/api/settings"),
         fetch("/api/tax-rates"),
+        fetch("/api/users"),
       ]);
-      const [settingsResult, ratesResult] = await Promise.all([settingsResponse.json(), ratesResponse.json()]);
+      const [settingsResult, ratesResult, usersResult] = await Promise.all([
+        settingsResponse.json(),
+        ratesResponse.json(),
+        usersResponse.json(),
+      ]);
       if (!settingsResponse.ok) throw new Error(settingsResult.error);
       if (!ratesResponse.ok) throw new Error(ratesResult.error);
+      if (usersResponse.ok) setUsers(usersResult.users ?? []);
       if (settingsResult.settings) setSettings(settingsResult.settings);
       setRates(ratesResult.taxRates);
     } catch (reason) {
@@ -113,6 +121,36 @@ export default function SettingsPage() {
     }
   }
 
+  async function addUser(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.get("name"),
+          email: formData.get("email"),
+          password: formData.get("password"),
+          role: formData.get("role"),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo crear el usuario.");
+      form.reset();
+      setNotice(`Usuario ${result.user.name} creado.`);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo crear el usuario.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
 
   return (
@@ -136,6 +174,34 @@ export default function SettingsPage() {
           <SettingsField label="Correo electrónico" name="email" type="email" value={settings.email ?? ""} onChange={(value) => setSettings({ ...settings, email: value })} />
           {isAdmin && <div className="flex justify-end sm:col-span-2"><button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-white">Guardar datos</button></div>}
         </form>
+
+        {isAdmin && (
+          <section className="mt-5 rounded-lg border border-olive/10 bg-white p-5">
+            <h2 className="font-semibold text-ink">Usuarios de la aplicación</h2>
+            <ul className="mt-4 divide-y divide-olive/10">
+              {users.map((user) => (
+                <li key={user.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                  <span>
+                    <strong>{user.name}</strong> · {user.email}
+                  </span>
+                  <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-olive">
+                    {user.role === "ADMINISTRADOR" ? "Administrador" : "Empleado"} · {user.active ? "Activo" : "Inactivo"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={addUser} className="mt-4 grid gap-3 border-t border-olive/10 pt-4 sm:grid-cols-2">
+              <input name="name" required maxLength={160} placeholder="Nombre" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
+              <input name="email" required type="email" maxLength={254} placeholder="Correo electrónico" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
+              <input name="password" required type="password" minLength={12} maxLength={72} placeholder="Contraseña temporal" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
+              <select name="role" required defaultValue="EMPLEADO" className="min-h-11 rounded border border-olive/20 px-3 text-sm">
+                <option value="EMPLEADO">Empleado</option>
+                <option value="ADMINISTRADOR">Administrador</option>
+              </select>
+              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-white sm:col-span-2">Crear usuario</button>
+            </form>
+          </section>
+        )}
 
         <section className="mt-5 rounded-lg border border-olive/10 bg-white p-5">
           <h2 className="font-semibold text-ink">Tipos impositivos</h2>

@@ -14,7 +14,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
-    "db:reset-admin": "node --env-file=.env.local --import tsx scripts/reset-admin.ts"
+    "db:reset-admin": "node --env-file=.env.local --import tsx scripts/reset-admin.ts",
+    "db:seed-demo": "node --env-file=.env.local --import tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -22,6 +23,7 @@
     "lucide-react": "^0.468.0",
     "next": "^15.5.7",
     "next-auth": "^4.24.11",
+    "pdf-lib": "^1.17.1",
     "postgres": "^3.4.7",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

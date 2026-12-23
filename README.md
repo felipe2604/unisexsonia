@@ -31,7 +31,17 @@ El acceso se realiza en `/login`. No existe registro público. Nunca guardes `.e
 
 ## Estado actual
 
-El proyecto contiene la estructura y pantallas de gestión, autenticación privada con credenciales, gestión de clientes, catálogo, operaciones, cobros, inventario, caja, configuración y estadísticas. La migración PostgreSQL inicial está generada, pero todavía debe aplicarse a una base de datos real. La aplicación requiere dependencias instaladas, variables de entorno válidas y una conexión a PostgreSQL para ejecutarse; las pruebas de extremo a extremo y la conexión a Neon aún no se han validado.
+El proyecto contiene la estructura y pantallas de gestión, autenticación privada con credenciales, gestión de clientes, catálogo, operaciones, cobros, inventario, caja, configuración, estadísticas y documentos internos de prueba. Incluye PDF y ticket imprimible para facturas completas, simplificadas y rectificativas. La migración PostgreSQL inicial está aplicada en la base configurada. Estos documentos no tienen validez fiscal ni acreditan cumplimiento VERI*FACTU.
+
+## Datos de demostración
+
+Para cargar una batería adicional e idempotente de clientes, servicios, productos y operaciones:
+
+```bash
+npm run db:seed-demo
+```
+
+El script usa el prefijo `PRUEBA` y no elimina datos existentes.
 
 ## Base de datos
 
