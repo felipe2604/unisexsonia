@@ -1,23 +1,21 @@
-/* Hallmark · redesign: full · scope: app · theme: Dusk · idea: the salon's shift book, led by work in progress · v2.0.0 */
-/* Hallmark · critique: P4 H5 E4 S5 R5 V4 · weakest: hierarchy; the work queue now leads and the figures move to a side summary. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --color-background: oklch(17.5% 0.014 268);
-  --color-paper-2: oklch(21% 0.016 268);
-  --color-paper-3: oklch(25% 0.017 268);
-  --color-surface: oklch(95.5% 0.008 75);
-  --color-surface-2: oklch(92% 0.010 75);
-  --color-ink: oklch(96% 0.006 75);
-  --color-muted: oklch(70% 0.016 262);
-  --color-rule: oklch(30% 0.016 266);
-  --color-well-ink: oklch(21% 0.016 268);
-  --color-well-muted: oklch(47% 0.016 265);
-  --color-well-rule: oklch(87.5% 0.009 75);
-  --color-focus: oklch(80% 0.10 274);
-  --color-accent-ink: oklch(19% 0.035 274);
+  --color-background: #f8faf7;
+  --color-paper-2: #f2f4f1;
+  --color-paper-3: #eceeeb;
+  --color-surface: #ffffff;
+  --color-surface-2: #e7e9e6;
+  --color-ink: #191c1b;
+  --color-muted: #414943;
+  --color-rule: #c1c9c1;
+  --color-well-ink: #191c1b;
+  --color-well-muted: #414943;
+  --color-well-rule: #c1c9c1;
+  --color-focus: #15422e;
+  --color-accent-ink: #ffffff;
 }
 
 * {
@@ -45,7 +43,7 @@ h1,
 h2 {
   min-width: 0;
   overflow-wrap: break-word;
-  font-family: var(--font-sans), sans-serif;
+  font-family: var(--font-display), sans-serif;
   font-weight: 700;
   letter-spacing: -0.035em;
 }

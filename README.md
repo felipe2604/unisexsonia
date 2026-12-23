@@ -13,7 +13,7 @@ Aplicación web privada para la gestión diaria de una peluquería en España.
    copy .env.example .env.local
    ```
    Usa una URL de PostgreSQL de Neon, un `AUTH_SECRET` aleatorio y define `ADMIN_NAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` para el alta inicial.
-3. Aplicar la migración inicial incluida en `drizzle/`:
+3. Aplicar las migraciones incluidas en `drizzle/`:
    ```bash
    npm run db:migrate
    ```
@@ -31,7 +31,7 @@ El acceso se realiza en `/login`. No existe registro público. Nunca guardes `.e
 
 ## Estado actual
 
-El proyecto contiene la estructura y pantallas de gestión, autenticación privada con credenciales, gestión de clientes, catálogo, operaciones, cobros, inventario, caja, configuración, estadísticas y documentos internos de prueba. Incluye PDF y ticket imprimible para facturas completas, simplificadas y rectificativas. La migración PostgreSQL inicial está aplicada en la base configurada. Estos documentos no tienen validez fiscal ni acreditan cumplimiento VERI*FACTU.
+El proyecto contiene autenticación privada con credenciales, gestión de clientes y servicios, agenda de citas con avisos de solapamiento, operaciones, cobros, inventario, caja, configuración, estadísticas y documentos internos de prueba. Incluye PDF y ticket imprimible para facturas completas, simplificadas y rectificativas. Estos documentos no tienen validez fiscal ni acreditan cumplimiento VERI*FACTU.
 
 También incluye gestión avanzada de usuarios, historial de operaciones por cliente, cancelación de operaciones abiertas o pendientes con reversión de consumos, y combinaciones de servicios.
 
@@ -48,6 +48,8 @@ El script usa el prefijo `PRUEBA` y no elimina datos existentes.
 ## Base de datos
 
 El modelo usa importes PostgreSQL `numeric` y conserva copias de conceptos e impuestos en las líneas y snapshots de documentos. Revisa el SQL de `drizzle/` antes de aplicarlo, especialmente en bases con datos existentes. `DATABASE_URL` debe estar definida también al compilar la aplicación.
+
+La migración `0001_furry_greymalkin.sql` añade el almacenamiento de citas. En instalaciones existentes, aplica las migraciones pendientes con `npm run db:migrate` antes de usar la agenda.
 
 ## Despliegue
 

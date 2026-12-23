@@ -1,16 +1,18 @@
 # Visual system
 
 The application is a private salon operations tool. Its visual metaphor is a
-clear shift book: active work is the primary list, while cash sits beside it.
-Use Hallmark's Dusk palette: slate surfaces, bone wells, periwinkle actions,
-and apricot for open or owed states. Manrope carries headings, controls, and data.
+welcoming reception desk with a clear daily agenda. Use the Stitch export's
+light sage-and-cream palette, forest-green primary actions, warm terracotta
+accents, rounded surfaces, Syne headings, and Montserrat for controls and data.
+Keep calendar information compact and readable rather than filling the screen
+with decorative metrics.
 
 ## Interface rules
 
 - Keep the salon name and familiar navigation visible in the app shell.
 - Prioritize tables and working lists over repeated metric cards.
-- Use periwinkle for primary actions and selection, apricot for open or owed
-  states, and bone wells for readable data or forms.
+- Use forest green for primary actions and selection, terracotta for warm
+  accents, and pale neutral surfaces for readable forms and working lists.
 - Keep labels in sentence case, avoid decorative slogans, and do not invent
   business facts, testimonials, or performance figures.
 - Keep forms and tables usable on narrow screens, with no page-level horizontal

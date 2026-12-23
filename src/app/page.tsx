@@ -5,6 +5,7 @@ import { calculateInclusiveTotals, formatEuroCents, parseEuroCents } from "@/lib
 import {
   ArrowRight,
   Banknote,
+  CalendarPlus,
   CirclePlus,
   Users,
 } from "lucide-react";
@@ -78,16 +79,24 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <Link
+              href="/citas?nueva=1"
+              aria-label="Agendar cita"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-olive px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-olive/90"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              <span className="hidden sm:inline">Agendar cita</span>
+            </Link>
+            <Link
               href="/clientes?nuevo=1"
               aria-label="Nuevo cliente"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-olive/30 bg-surface px-3 text-sm font-semibold text-accent-deep transition-colors hover:bg-surface-2"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper-2"
             >
               <Users className="h-4 w-4" />
               <span className="hidden sm:inline">Nuevo cliente</span>
             </Link>
             <Link
               href="/servicios-abiertos?nuevo=1"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-olive/90"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper-2"
             >
               <CirclePlus className="h-4 w-4" />
               Nuevo servicio

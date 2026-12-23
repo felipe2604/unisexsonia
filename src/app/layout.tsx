@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Montserrat, Syne } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const manrope = Manrope({
+const montserrat = Montserrat({
   variable: "--font-sans",
+  weight: ["500", "600"],
+  subsets: ["latin"],
+});
+
+const syne = Syne({
+  variable: "--font-display",
+  weight: ["600", "700"],
   subsets: ["latin"],
 });
 
@@ -18,7 +25,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body className={`${manrope.variable} antialiased`}>
+      <body className={`${montserrat.variable} ${syne.variable} antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

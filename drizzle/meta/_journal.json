@@ -8,6 +8,13 @@
       "when": 1798029658415,
       "tag": "0000_brainy_screwball",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798049281199,
+      "tag": "0001_furry_greymalkin",
+      "breakpoints": true
     }
   ]
 }

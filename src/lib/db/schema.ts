@@ -29,6 +29,13 @@ export const operationStatusEnum = pgEnum("operation_status", [
   "CANCELADA",
 ]);
 export const operationLineTypeEnum = pgEnum("operation_line_type", ["SERVICIO", "PRODUCTO"]);
+export const appointmentStatusEnum = pgEnum("appointment_status", [
+  "PROGRAMADA",
+  "CONFIRMADA",
+  "COMPLETADA",
+  "CANCELADA",
+  "NO_PRESENTADO",
+]);
 export const paymentMethodEnum = pgEnum("payment_method", ["EFECTIVO", "TARJETA", "BIZUM"]);
 export const invoiceTypeEnum = pgEnum("invoice_type", [
   "COMPLETA",
@@ -212,6 +219,32 @@ export const operations = pgTable(
     ...timestamps(),
   },
   (table) => [index("operations_status_opened_idx").on(table.status, table.openedAt)],
+);
+
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "restrict" }),
+    serviceId: uuid("service_id")
+      .notNull()
+      .references(() => services.id, { onDelete: "restrict" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    status: appointmentStatusEnum("status").notNull().default("PROGRAMADA"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps(),
+  },
+  (table) => [
+    index("appointments_starts_at_idx").on(table.startsAt),
+    index("appointments_client_starts_at_idx").on(table.clientId, table.startsAt),
+    check("appointment_duration_positive", sql`${table.durationMinutes} > 0`),
+    check("appointment_end_after_start", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
 );
 
 export const operationLines = pgTable(
