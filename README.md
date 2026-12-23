@@ -39,6 +39,6 @@ El modelo usa importes PostgreSQL `numeric` y conserva copias de conceptos e imp
 
 ## Despliegue
 
-El proyecto está preparado para alojarse en Vercel con `DATABASE_URL` y `AUTH_SECRET` configurados como variables de entorno. No se ha creado ni desplegado ningún recurso. Los límites, disponibilidad y condiciones comerciales del plan gratuito de Vercel pueden cambiar; verifica las condiciones oficiales vigentes antes de depender de él en producción.
+El proyecto está preparado para alojarse en Vercel con `DATABASE_URL` y `AUTH_SECRET` (o el alias compatible `NEXTAUTH_SECRET`) configurados como variables de entorno. Configura ambos nombres solo si usas una configuración separada para NextAuth; el valor debe ser el mismo secreto largo. No se ha creado ni desplegado ningún recurso. Los límites, disponibilidad y condiciones comerciales del plan gratuito de Vercel pueden cambiar; verifica las condiciones oficiales vigentes antes de depender de él en producción.
 
 **Facturación fiscal pendiente:** aún no se emiten facturas, facturas rectificativas, PDF ni tickets fiscales. El cobro solo registra el pago y avisa que no genera un documento fiscal. No se declara cumplimiento de VERI*FACTU ni de otros requisitos fiscales; valida normativa y certificación antes de usarlo con operaciones reales.
