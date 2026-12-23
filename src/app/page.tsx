@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Banknote,
   CirclePlus,
-  Scissors,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +15,7 @@ type OperationSummary = {
   id: string;
   clientName: string;
   clientLastName: string | null;
-  lines: { unitPrice: string; quantity: string; taxPercentage: string; discount: string }[];
+  lines: { description: string; unitPrice: string; quantity: string; taxPercentage: string; discount: string }[];
 };
 
 export default function Home() {
@@ -71,72 +70,146 @@ export default function Home() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1200px] px-4 py-6 lg:px-8 lg:py-8">
-        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8 salon:px-8">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-olive/15 pb-5">
           <div>
-            <p className="text-sm font-medium capitalize text-olive/70">{today}</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink">Buenos días, Sonia</h1>
+            <p className="text-sm text-muted">{today}</p>
+            <h1 className="mt-1 text-[26px] leading-tight text-ink">Buenos días, Sonia</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/clientes?nuevo=1"
+              aria-label="Nuevo cliente"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-olive/30 bg-surface px-3 text-sm font-semibold text-accent-deep transition-colors hover:bg-surface-2"
+            >
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Nuevo cliente</span>
+            </Link>
+            <Link
+              href="/servicios-abiertos?nuevo=1"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-olive/90"
+            >
+              <CirclePlus className="h-4 w-4" />
+              Nuevo servicio
+            </Link>
           </div>
         </div>
 
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Acciones rápidas">
-          <Link href="/servicios-abiertos?nuevo=1" className="flex min-h-20 items-center gap-3 rounded-lg bg-olive px-4 text-left text-white shadow-sm">
-            <CirclePlus className="h-5 w-5 shrink-0" />
-            <span className="font-semibold">Nuevo servicio</span>
-          </Link>
-          <Link href="/clientes?nuevo=1" className="flex min-h-20 items-center gap-3 rounded-lg border border-olive/15 bg-white px-4 text-left text-olive">
-            <Users className="h-5 w-5 shrink-0" />
-            <span className="font-semibold">Nuevo cliente</span>
-          </Link>
-          <Link href="/caja" className="flex min-h-20 items-center gap-3 rounded-lg border border-olive/15 bg-white px-4 text-left text-olive">
-            <Banknote className="h-5 w-5 shrink-0" />
-            <span className="font-semibold">Caja</span>
-          </Link>
-          <Link href="/servicios-abiertos" className="flex min-h-20 items-center gap-3 rounded-lg border border-olive/15 bg-white px-4 text-left text-olive">
-            <Scissors className="h-5 w-5 shrink-0" />
-            <span className="font-semibold">Servicios abiertos</span>
-          </Link>
-        </section>
-
-        <section className="mt-6 grid gap-4 lg:grid-cols-3">
-          <article className="rounded-lg border border-olive/10 bg-white p-5">
-            <p className="text-sm text-ink/60">Servicios abiertos</p>
-            <p className="mt-2 text-3xl font-semibold text-olive">{openOperations.length}</p>
-          </article>
-          <article className="rounded-lg border border-olive/10 bg-white p-5">
-            <p className="text-sm text-ink/60">Pendientes de cobro</p>
-            <p className="mt-2 text-3xl font-semibold text-olive">{formatEuroCents(pendingTotal)}</p>
-            <p className="mt-1 text-sm text-ink/55">{pendingOperations.length} operaciones</p>
-          </article>
-          <article className="rounded-lg border border-olive/10 bg-white p-5">
-            <p className="text-sm text-ink/60">Ingresos del día</p>
-            <p className="mt-2 text-3xl font-semibold text-olive">{formatEuroCents(parseEuroCents(income))}</p>
-            <p className="mt-1 text-sm text-ink/55">{clientsAttended} clientes atendidos</p>
-          </article>
-        </section>
-
         {error && <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-        <section className="mt-6 rounded-lg border border-olive/10 bg-white">
-          <div className="flex items-center justify-between border-b border-olive/10 px-5 py-4">
-            <h2 className="font-semibold text-ink">Servicios abiertos</h2>
-            <Link href="/servicios-abiertos" className="flex items-center gap-1 text-sm font-semibold text-olive">
-              Ver todos <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          {openOperations.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink/55">No hay servicios abiertos ahora mismo.</p>
-          ) : (
-            <ul className="divide-y divide-olive/10">
-              {openOperations.slice(0, 5).map((operation) => (
-                <li key={operation.id} className="flex items-center justify-between gap-3 px-5 py-4">
-                  <span className="font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
-                  <Link href="/servicios-abiertos" className="text-sm font-semibold text-olive">Continuar <ArrowRight className="inline h-4 w-4" /></Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="grid gap-8 salon:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.8fr)]">
+          <section aria-labelledby="open-services-title" className="min-w-0">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="open-services-title" className="text-lg text-ink">Servicios abiertos</h2>
+              <Link href="/servicios-abiertos" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
+                Ver todos <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="overflow-hidden border-y border-olive/15 bg-surface">
+              {openOperations.length === 0 ? (
+                <div className="px-4 py-7">
+                  <p className="font-semibold text-well-ink">No hay servicios abiertos</p>
+                  <p className="mt-1 text-sm text-well-muted">Las nuevas operaciones aparecerán aquí.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="hidden grid-cols-[minmax(0,1fr)_120px_100px_92px] gap-4 border-b border-olive/10 px-4 py-2 text-xs font-semibold text-well-muted sm:grid">
+                    <span>Cliente y servicio</span>
+                    <span>Conceptos</span>
+                    <span className="text-right">Total</span>
+                    <span />
+                  </div>
+                  <ul className="divide-y divide-olive/10">
+                    {openOperations.slice(0, 8).map((operation) => {
+                      const total = calculateInclusiveTotals(operation.lines).totalCents;
+                      return (
+                        <li key={operation.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_120px_100px_92px] sm:gap-4">
+                          <div className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-well-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
+                            <span className="mt-0.5 block truncate text-xs text-well-muted sm:hidden">
+                              {operation.lines[0]?.description ?? "Servicio en curso"}
+                            </span>
+                          </div>
+                          <span className="hidden truncate text-sm text-well-muted sm:block">
+                            {operation.lines[0]?.description ?? "—"}
+                          </span>
+                          <span className="hidden text-right text-sm tabular-nums text-well-ink sm:block">{operation.lines.length}</span>
+                          <div className="flex items-center justify-end gap-3">
+                            <span className="text-sm font-semibold tabular-nums text-well-ink">{formatEuroCents(total)}</span>
+                            <Link href="/servicios-abiertos" className="text-sm font-semibold text-accent-deep hover:underline" aria-label={`Continuar servicio de ${operation.clientName}`}>
+                              Abrir
+                            </Link>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
+            <section aria-labelledby="pending-services-title" className="mt-7">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 id="pending-services-title" className="text-lg text-sand">Pendiente de cobro</h2>
+                <Link href="/servicios-abiertos" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
+                  Ver operaciones <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+              <div className="border-y border-olive/15 bg-surface">
+                {pendingOperations.length === 0 ? (
+                  <p className="px-4 py-5 text-sm text-well-muted">No hay cobros pendientes.</p>
+                ) : (
+                  <ul className="divide-y divide-olive/10">
+                    {pendingOperations.slice(0, 5).map((operation) => {
+                      const total = calculateInclusiveTotals(operation.lines).totalCents;
+                      return (
+                        <li key={operation.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                          <div className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-well-ink">
+                              {operation.clientName} {operation.clientLastName ?? ""}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs text-well-muted">
+                              {operation.lines[0]?.description ?? "Operación pendiente"}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-well-ink">{formatEuroCents(total)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </section>
+
+          <aside aria-labelledby="cash-summary-title" className="min-w-0">
+            <h2 id="cash-summary-title" className="mb-3 text-lg text-ink">Resumen de caja</h2>
+            <div className="border-y border-olive/15 bg-surface px-4">
+              <div className="border-b border-olive/10 py-4">
+                <p className="text-sm text-well-muted">Ingresos del día</p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-well-ink">{formatEuroCents(parseEuroCents(income))}</p>
+              </div>
+              <dl className="divide-y divide-olive/10">
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-sm text-well-muted">Clientes atendidos</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-well-ink">{clientsAttended}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-sm text-well-muted">Pendiente de cobro</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-well-ink">{formatEuroCents(pendingTotal)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-sm text-well-muted">Operaciones pendientes</dt>
+                  <dd className="text-sm font-semibold tabular-nums text-well-ink">{pendingOperations.length}</dd>
+                </div>
+              </dl>
+              <Link href="/caja" className="flex min-h-11 items-center gap-2 border-t border-olive/10 text-sm font-semibold text-accent-deep hover:underline">
+                <Banknote className="h-4 w-4" />
+                Abrir caja
+                <ArrowRight className="ml-auto h-4 w-4" />
+              </Link>
+            </div>
+          </aside>
+        </div>
       </div>
     </AppShell>
   );

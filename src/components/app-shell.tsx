@@ -37,87 +37,114 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { data: session, status } = useSession();
+  const currentPage = navigation.find((item) =>
+    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href),
+  );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-screen salon:grid salon:grid-cols-[256px_minmax(0,1fr)]">
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-[280px] bg-olive text-white transition-transform lg:static lg:w-auto lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 w-[280px] bg-paper-2 text-ink transition-transform duration-200 salon:sticky salon:top-0 salon:h-screen salon:w-auto salon:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-20 items-center justify-between px-5">
+        <div className="flex h-[76px] items-center justify-between border-b border-ink/10 px-5">
           <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-sand/60">
-              <Scissors className="h-5 w-5" aria-hidden="true" />
+            <span className="grid h-10 w-10 place-items-center rounded-full border border-ink/25 text-ink">
+              <Scissors className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
             </span>
-            <span>
-              <span className="block text-sm font-semibold leading-tight">PELUQUERÍA</span>
-              <span className="block font-serif text-xl leading-tight tracking-wide">Unisex Sonia</span>
+            <span className="min-w-0">
+              <span className="block text-[11px] leading-4 text-muted">Peluquería</span>
+              <span className="block truncate text-[15px] font-semibold leading-5 text-ink">Unisex Sonia</span>
             </span>
           </Link>
           <button
             type="button"
-            className="rounded-md p-2 lg:hidden"
+            className="rounded-full p-2 text-ink hover:bg-paper-3 salon:hidden"
             aria-label="Cerrar menú"
             onClick={() => setOpen(false)}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav className="px-3 py-4" aria-label="Navegación principal">
-          {navigation.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "mb-1 flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors",
-                  active ? "bg-white text-olive" : "text-white/85 hover:bg-white/10 hover:text-white",
-                )}
-              >
-                <item.icon className="h-4 w-4" aria-hidden="true" />
-                {item.name}
-              </Link>
-            );
-          })}
+        <nav className="px-3 py-5" aria-label="Navegación principal">
+          <div className="space-y-1">
+            {navigation.map((item, index) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <div key={item.href}>
+                  {(index === 0 || index === 2 || index === 5) && (
+                    <p className={cn(
+                      "px-3 text-xs font-medium text-muted",
+                      index === 0 ? "mb-2" : "mb-2 mt-6",
+                    )}>
+                      {index === 0 ? "Jornada" : index === 2 ? "Catálogo" : "Administración"}
+                    </p>
+                  )}
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative flex min-h-10 items-center gap-3 rounded-md border-l-2 border-transparent px-3 text-[13px] font-medium transition-colors",
+                      active
+                        ? "border-olive bg-paper-3 text-ink"
+                        : "text-ink/75 hover:bg-paper-3 hover:text-ink",
+                    )}
+                  >
+                    <item.icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                    {item.name}
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
         </nav>
+        <div className="absolute inset-x-5 bottom-5 hidden border-t border-ink/15 pt-4 text-xs text-muted salon:block">
+          Gestión diaria
+        </div>
       </aside>
 
       {open && (
         <button
           type="button"
           aria-label="Cerrar menú"
-          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-30 bg-paper-2/85 salon:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       <main className="min-w-0">
-        <header className="flex h-16 items-center justify-between border-b border-olive/10 bg-white px-4 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-olive/10 bg-cream px-4 sm:px-6 salon:px-8">
           <button
             type="button"
-            className="rounded-md border border-olive/15 p-2 lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-md border border-rule bg-paper-2 text-ink salon:hidden"
             aria-label="Abrir menú"
             onClick={() => setOpen(true)}
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="hidden items-center gap-2 text-sm text-ink/60 sm:flex">
+          <div className="hidden items-center gap-2 text-xs text-muted sm:flex">
             <ConciergeBell className="h-4 w-4" />
-            Gestión diaria
+            <span>Unisex Sonia</span>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-ink">{currentPage?.name ?? "Gestión"}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => void signOut({ callbackUrl: "/login" })}
-            className="flex items-center gap-2 rounded-full bg-sand/35 px-3 py-2 text-sm font-semibold text-olive"
-            aria-label="Cerrar sesión"
-          >
-            <span>{status === "loading" ? "Cuenta" : session?.user?.name ?? "Cuenta"}</span>
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void signOut({ callbackUrl: "/login" })}
+              className="flex min-h-10 items-center gap-2 rounded-md px-2 text-xs font-semibold text-ink transition-colors hover:bg-paper-3/70"
+              aria-label="Cerrar sesión"
+            >
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-olive text-[11px] font-semibold text-accent-ink">
+                {(status === "loading" ? "C" : session?.user?.name?.slice(0, 1) ?? "C").toUpperCase()}
+              </span>
+              <span className="hidden sm:inline">{status === "loading" ? "Cuenta" : session?.user?.name ?? "Cuenta"}</span>
+              <LogOut className="h-4 w-4 text-muted" aria-hidden="true" />
+            </button>
+          </div>
         </header>
         {children}
       </main>

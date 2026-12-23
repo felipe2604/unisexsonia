@@ -158,20 +158,20 @@ export default function ClientsPage() {
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-olive/65">Agenda y ficha de clientes</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink">Clientes</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">Clientes</h1>
+            <p className="mt-1 text-sm text-muted">Agenda y ficha de clientes</p>
           </div>
           <button
             type="button"
             onClick={startCreate}
-            className="flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 font-semibold text-white hover:bg-olive/90"
+            className="flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 font-semibold text-accent-ink hover:bg-olive/90"
           >
             <UserRoundPlus className="h-4 w-4" aria-hidden="true" />
             Nuevo cliente
           </button>
         </div>
 
-        <div className="mt-6 flex min-h-11 items-center gap-2 rounded-md border border-olive/15 bg-white px-3">
+        <div className="mt-6 flex min-h-11 items-center gap-2 rounded-md border border-olive/15 bg-paper-2 px-3">
           <Search className="h-4 w-4 text-olive/60" aria-hidden="true" />
           <input
             value={query}
@@ -185,8 +185,8 @@ export default function ClientsPage() {
         {message && <p role="status" className="mt-4 text-sm text-olive">{message}</p>}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
-        <section className="mt-4 overflow-hidden rounded-lg border border-olive/10 bg-white">
-          <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-olive/10 bg-cream/70 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-ink/60 sm:grid">
+        <section className="mt-4 overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
+          <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-olive/10 bg-cream/70 px-5 py-3 text-xs font-semibold text-muted sm:grid">
             <span>Cliente</span><span>Teléfono</span><span>Correo</span><span>Acciones</span>
           </div>
           {loading ? (
@@ -230,7 +230,7 @@ export default function ClientsPage() {
 
       {historyOpen && history && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
-          <section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl sm:p-7">
+          <section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-paper-2 p-5 shadow-xl sm:p-7">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-ink">
                 Historial de {history.client.firstName} {history.client.lastName ?? ""}
@@ -252,7 +252,7 @@ export default function ClientsPage() {
                     {operation.lines.length > 0 ? (
                       <ul className="mt-2 space-y-1 text-sm text-ink/70">
                         {operation.lines.map((line) => (
-                          <li key={line.description}>{line.description} · {line.quantity} × {line.unitPrice} €</li>
+                          <li key={line.description}>{line.description}, {line.quantity} × {line.unitPrice} €</li>
                         ))}
                       </ul>
                     ) : (
@@ -268,7 +268,7 @@ export default function ClientsPage() {
 
       {editorOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl sm:p-7">
+          <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-paper-2 p-5 shadow-xl sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <h2 id="client-editor-title" className="text-xl font-semibold text-ink">{editing ? "Editar cliente" : "Nuevo cliente"}</h2>
               <button type="button" onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="rounded p-2 hover:bg-cream"><X className="h-5 w-5" /></button>
@@ -293,7 +293,7 @@ export default function ClientsPage() {
               {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
               <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
                 <button type="button" onClick={() => setEditorOpen(false)} className="min-h-11 rounded-md border border-olive/20 px-4 text-sm font-medium">Cancelar</button>
-                <button type="submit" disabled={saving} className="min-h-11 rounded-md bg-olive px-4 text-sm font-semibold text-white disabled:opacity-60">
+                <button type="submit" disabled={saving} className="min-h-11 rounded-md bg-olive px-4 text-sm font-semibold text-accent-ink disabled:opacity-60">
                   {saving ? "Guardando…" : "Guardar cliente"}
                 </button>
               </div>

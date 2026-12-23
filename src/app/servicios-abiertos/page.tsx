@@ -240,15 +240,15 @@ export default function OpenOperationsPage() {
     <AppShell>
       <div className="mx-auto max-w-[1200px] px-4 py-6 lg:px-8 lg:py-8">
         <div>
-          <p className="text-sm text-olive/65">Trabajo en curso y operaciones por cobrar</p>
-          <h1 className="mt-1 text-3xl font-semibold text-ink">Servicios abiertos</h1>
+          <h1 className="text-2xl font-semibold text-ink">Servicios abiertos</h1>
+          <p className="mt-1 text-sm text-muted">Trabajo en curso y operaciones por cobrar</p>
         </div>
         {error && <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-md bg-olive/10 p-3 text-sm text-olive">{notice}</p>}
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[300px_1fr]">
           <aside className="space-y-4">
-            <form onSubmit={createOperation} className="rounded-lg border border-olive/10 bg-white p-4">
+            <form onSubmit={createOperation} className="rounded-lg border border-olive/10 bg-paper-2 p-4">
               <h2 className="font-semibold text-ink">Abrir un servicio</h2>
               <input
                 id="new-operation-client"
@@ -264,7 +264,7 @@ export default function OpenOperationsPage() {
                 className="mt-3 min-h-11 w-full rounded border border-olive/20 px-3 text-sm"
               />
               {clientSearchOpen && (
-                <div className="mt-2 max-h-52 overflow-y-auto rounded border border-olive/20 bg-white">
+                <div className="mt-2 max-h-52 overflow-y-auto rounded border border-olive/20 bg-paper-2">
                   {clients.length === 0 ? (
                     <p className="px-3 py-3 text-sm text-ink/55">Sin coincidencias.</p>
                   ) : (
@@ -281,20 +281,20 @@ export default function OpenOperationsPage() {
                       >
                         <strong className="block text-ink">{client.firstName} {client.lastName ?? ""}</strong>
                         {(client.phone || client.email) && (
-                          <span className="block truncate text-xs text-ink/55">{[client.phone, client.email].filter(Boolean).join(" · ")}</span>
+                          <span className="block truncate text-xs text-ink/55">{[client.phone, client.email].filter(Boolean).join(" / ")}</span>
                         )}
                       </button>
                     ))
                   )}
                 </div>
               )}
-              <button type="submit" disabled={busy || !clientId} className="mt-3 min-h-11 w-full rounded bg-olive px-4 font-semibold text-white disabled:opacity-50">
+              <button type="submit" disabled={busy || !clientId} className="mt-3 min-h-11 w-full rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-50">
                 Abrir operación
               </button>
             </form>
 
-            <section className="overflow-hidden rounded-lg border border-olive/10 bg-white">
-              <h2 className="border-b border-olive/10 px-4 py-3 text-sm font-semibold">En curso · {operations.length}</h2>
+            <section className="overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
+              <h2 className="border-b border-olive/10 px-4 py-3 text-sm font-semibold">En curso ({operations.length})</h2>
               <ul className="max-h-[55vh] divide-y divide-olive/10 overflow-y-auto">
                 {operations.map((operation) => (
                   <li key={operation.id}>
@@ -305,7 +305,7 @@ export default function OpenOperationsPage() {
                     >
                       <span className="block font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
                       <span className="mt-1 block text-xs text-ink/55">
-                        {operation.status === "ABIERTA" ? "Abierto" : "Pendiente de cobro"} · {operation.lines.length} líneas
+                        {operation.status === "ABIERTA" ? "Abierto" : "Pendiente de cobro"}, {operation.lines.length} líneas
                       </span>
                     </button>
                   </li>
@@ -315,7 +315,7 @@ export default function OpenOperationsPage() {
             </section>
           </aside>
 
-          <section className="min-w-0 rounded-lg border border-olive/10 bg-white">
+          <section className="min-w-0 rounded-lg border border-olive/10 bg-paper-2">
             {!selected ? (
               <div className="grid min-h-64 place-items-center px-6 text-center">
                 <p className="text-sm text-ink/60">Abre una operación o selecciona una de la lista.</p>
@@ -332,11 +332,11 @@ export default function OpenOperationsPage() {
 
                 {selected.status === "ABIERTA" && (
                   <form onSubmit={addLine} className="grid gap-2 border-b border-olive/10 bg-cream/50 p-4 sm:grid-cols-[130px_1fr_100px_auto]">
-                    <select value={itemType} onChange={(event) => { setItemType(event.target.value as "SERVICIO" | "PRODUCTO"); setItemId(""); }} className="min-h-11 rounded border border-olive/20 bg-white px-2 text-sm">
+                    <select value={itemType} onChange={(event) => { setItemType(event.target.value as "SERVICIO" | "PRODUCTO"); setItemId(""); }} className="min-h-11 rounded border border-olive/20 bg-paper-2 px-2 text-sm">
                       <option value="SERVICIO">Servicio</option>
                       <option value="PRODUCTO">Producto vendido</option>
                     </select>
-                    <select value={itemId} onChange={(event) => setItemId(event.target.value)} required className="min-h-11 rounded border border-olive/20 bg-white px-2 text-sm">
+                    <select value={itemId} onChange={(event) => setItemId(event.target.value)} required className="min-h-11 rounded border border-olive/20 bg-paper-2 px-2 text-sm">
                       <option value="">Selecciona {itemType === "SERVICIO" ? "un servicio" : "un producto"}</option>
                       {itemList.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
@@ -345,9 +345,9 @@ export default function OpenOperationsPage() {
                       inputMode="decimal"
                       value={quantities[selected.id] ?? "1"}
                       onChange={(event) => setQuantities((current) => ({ ...current, [selected.id]: event.target.value }))}
-                      className="min-h-11 rounded border border-olive/20 bg-white px-3 text-sm"
+                      className="min-h-11 rounded border border-olive/20 bg-paper-2 px-3 text-sm"
                     />
-                    <button type="submit" disabled={busy || !itemId} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-white disabled:opacity-50">Añadir</button>
+                    <button type="submit" disabled={busy || !itemId} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink disabled:opacity-50">Añadir</button>
                   </form>
                 )}
 
@@ -356,7 +356,7 @@ export default function OpenOperationsPage() {
                     <li key={line.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
                       <div>
                         <p className="font-medium text-ink">{line.description}</p>
-                        <p className="mt-1 text-sm text-ink/55">{line.quantity} × {line.unitPrice} € · IVA incluido ({line.taxPercentage}%)</p>
+                        <p className="mt-1 text-sm text-ink/55">{line.quantity} × {line.unitPrice} € (IVA incluido, {line.taxPercentage}%)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {selected.status === "ABIERTA" && (
@@ -382,7 +382,7 @@ export default function OpenOperationsPage() {
                 {selected.status === "ABIERTA" && (
                   <div className="flex flex-wrap justify-between gap-3 border-t border-olive/10 p-4">
                     <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar operación</button>
-                    <button type="button" disabled={busy || !selected.lines.length} onClick={() => void finishOperation()} className="min-h-11 rounded bg-olive px-5 font-semibold text-white disabled:opacity-50">Finalizar servicio</button>
+                    <button type="button" disabled={busy || !selected.lines.length} onClick={() => void finishOperation()} className="min-h-11 rounded bg-olive px-5 font-semibold text-accent-ink disabled:opacity-50">Finalizar servicio</button>
                   </div>
                 )}
                 {selected.status === "PENDIENTE_COBRO" && (
@@ -390,7 +390,7 @@ export default function OpenOperationsPage() {
                     <p className="text-sm text-amber-800">Se registrará el pago; la factura/ticket fiscal aún no está habilitado.</p>
                     <div className="flex gap-2">
                       <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar</button>
-                      <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded bg-olive px-5 font-semibold text-white">Cobrar</button>
+                      <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded bg-olive px-5 font-semibold text-accent-ink">Cobrar</button>
                     </div>
                   </div>
                 )}
@@ -402,7 +402,7 @@ export default function OpenOperationsPage() {
 
       {paymentOpen && selected && totals && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4">
-          <form onSubmit={pay} className="grid w-full max-w-md gap-4 rounded-lg bg-white p-6 shadow-xl">
+          <form onSubmit={pay} className="grid w-full max-w-md gap-4 rounded-lg bg-paper-2 p-6 shadow-xl">
             <div>
               <h2 className="text-xl font-semibold text-ink">Registrar cobro</h2>
               <p className="mt-1 text-sm text-ink/60">Total: {formatEuroCents(totals.totalCents)}</p>
@@ -416,7 +416,7 @@ export default function OpenOperationsPage() {
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setPaymentOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-white">{busy ? "Procesando…" : "Confirmar cobro"}</button>
+              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink">{busy ? "Procesando…" : "Confirmar cobro"}</button>
             </div>
           </form>
         </div>

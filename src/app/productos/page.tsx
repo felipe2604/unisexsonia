@@ -121,10 +121,10 @@ export default function ProductsPage() {
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-olive/65">Existencias y venta de productos</p>
-            <h1 className="mt-1 text-3xl font-semibold text-ink">Productos</h1>
+            <h1 className="text-2xl font-semibold text-ink">Productos</h1>
+            <p className="mt-1 text-sm text-muted">Existencias y venta de productos</p>
           </div>
-          {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-white">Añadir producto</button>}
+          {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-accent-ink">Añadir producto</button>}
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 text-sm text-olive">{notice}</p>}
@@ -132,7 +132,7 @@ export default function ProductsPage() {
           {products.map((product) => {
             const low = Number(product.stock) <= Number(product.minimumStock);
             return (
-              <article key={product.id} className="rounded-lg border border-olive/10 bg-white p-5">
+              <article key={product.id} className="rounded-lg border border-olive/10 bg-paper-2 p-5">
                 <div className="flex justify-between gap-3">
                   <div>
                     <h2 className="font-semibold text-ink">{product.name}</h2>
@@ -142,24 +142,24 @@ export default function ProductsPage() {
                     {low ? "Stock bajo" : "Disponible"}
                   </span>
                 </div>
-                <p className="mt-4 text-sm text-ink/70">Stock: <strong>{product.stock} {product.unit}</strong> · Mínimo: {product.minimumStock} {product.unit}</p>
-                <p className="mt-1 text-sm text-ink/70">Venta: <strong>{product.salePrice} €</strong> · IVA {product.taxPercentage ?? "—"}%</p>
+                <p className="mt-4 text-sm text-ink/70">Stock: <strong>{product.stock} {product.unit}</strong>; mínimo: {product.minimumStock} {product.unit}</p>
+                <p className="mt-1 text-sm text-ink/70">Venta: <strong>{product.salePrice} €</strong>; IVA {product.taxPercentage ?? "—"}%</p>
                 {isAdmin && (
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => { setEditing(product); setFormOpen(true); setError(""); }} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive">Editar</button>
-                    <button type="button" onClick={() => setStockProduct(product)} className="min-h-10 rounded bg-olive px-3 text-sm text-white">Ajustar stock</button>
+                    <button type="button" onClick={() => setStockProduct(product)} className="min-h-10 rounded bg-olive px-3 text-sm text-accent-ink">Ajustar stock</button>
                   </div>
                 )}
               </article>
             );
           })}
-          {products.length === 0 && <p className="rounded-lg border border-olive/10 bg-white p-8 text-sm text-ink/60 sm:col-span-2 lg:col-span-3">No hay productos activos en el catálogo.</p>}
+          {products.length === 0 && <p className="rounded-lg border border-olive/10 bg-paper-2 p-8 text-sm text-ink/60 sm:col-span-2 lg:col-span-3">No hay productos activos en el catálogo.</p>}
         </div>
       </div>
 
       {formOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
-          <form onSubmit={saveProduct} className="my-auto grid max-h-[92vh] w-full max-w-xl gap-3 overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+          <form onSubmit={saveProduct} className="my-auto grid max-h-[92vh] w-full max-w-xl gap-3 overflow-y-auto rounded-lg bg-paper-2 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">{editing ? "Editar producto" : "Nuevo producto"}</h2>
             <Input name="name" label="Nombre *" required defaultValue={editing?.name ?? ""} />
             <Input name="brand" label="Marca" defaultValue={editing?.brand ?? ""} />
@@ -172,7 +172,7 @@ export default function ProductsPage() {
             <label className="text-sm">Impuesto *
               <select name="taxRateId" required defaultValue={editing?.taxRateId ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3">
                 <option value="" disabled>Selecciona un impuesto</option>
-                {rates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.percentage}%</option>)}
+                {rates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} — {rate.percentage}%</option>)}
               </select>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -183,7 +183,7 @@ export default function ProductsPage() {
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
+              <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
             </div>
           </form>
         </div>
@@ -191,9 +191,9 @@ export default function ProductsPage() {
 
       {stockProduct && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4">
-          <form onSubmit={registerStock} className="grid w-full max-w-md gap-4 rounded-lg bg-white p-6 shadow-xl">
+          <form onSubmit={registerStock} className="grid w-full max-w-md gap-4 rounded-lg bg-paper-2 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">Movimiento de stock</h2>
-            <p className="text-sm text-ink/65">{stockProduct.name} · actual: {stockProduct.stock} {stockProduct.unit}</p>
+            <p className="text-sm text-ink/65">{stockProduct.name} — actual: {stockProduct.stock} {stockProduct.unit}</p>
             <label className="text-sm">Movimiento
               <select name="direction" className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3">
                 <option value="ENTRADA">Entrada</option><option value="SALIDA">Ajuste de salida</option>
@@ -204,7 +204,7 @@ export default function ProductsPage() {
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setStockProduct(null)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-white">{busy ? "Guardando…" : "Registrar"}</button>
+              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink">{busy ? "Guardando…" : "Registrar"}</button>
             </div>
           </form>
         </div>

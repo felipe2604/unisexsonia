@@ -1,10 +1,23 @@
+/* Hallmark · redesign: full · scope: app · theme: Dusk · idea: the salon's shift book, led by work in progress · v2.0.0 */
+/* Hallmark · critique: P4 H5 E4 S5 R5 V4 · weakest: hierarchy; the work queue now leads and the figures move to a side summary. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: #f7f5ef;
-  --foreground: #303530;
+  --color-background: oklch(17.5% 0.014 268);
+  --color-paper-2: oklch(21% 0.016 268);
+  --color-paper-3: oklch(25% 0.017 268);
+  --color-surface: oklch(95.5% 0.008 75);
+  --color-surface-2: oklch(92% 0.010 75);
+  --color-ink: oklch(96% 0.006 75);
+  --color-muted: oklch(70% 0.016 262);
+  --color-rule: oklch(30% 0.016 266);
+  --color-well-ink: oklch(21% 0.016 268);
+  --color-well-muted: oklch(47% 0.016 265);
+  --color-well-rule: oklch(87.5% 0.009 75);
+  --color-focus: oklch(80% 0.10 274);
+  --color-accent-ink: oklch(19% 0.035 274);
 }
 
 * {
@@ -14,13 +27,27 @@
 html,
 body {
   min-height: 100%;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-ink);
   font-family: var(--font-sans), sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-family: var(--font-sans), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
 button,
@@ -30,7 +57,35 @@ textarea {
   font: inherit;
 }
 
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: var(--color-well-rule);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  color: var(--color-well-ink);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-focus);
+  outline: 2px solid color-mix(in srgb, var(--color-focus) 24%, transparent);
+  outline-offset: 1px;
+}
+
 :focus-visible {
-  outline: 3px solid rgba(52, 72, 61, 0.28);
+  outline: 3px solid color-mix(in srgb, var(--color-focus) 60%, transparent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

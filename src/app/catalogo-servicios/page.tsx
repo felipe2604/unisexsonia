@@ -140,11 +140,11 @@ export default function ServicesPage() {
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-olive/65">Catálogo configurable</p>
-            <h1 className="mt-1 text-3xl font-semibold text-ink">Servicios</h1>
+            <h1 className="text-2xl font-semibold text-ink">Servicios</h1>
+            <p className="mt-1 text-sm text-muted">Catálogo configurable</p>
           </div>
           {isAdmin && (
-            <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-white">
+            <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-accent-ink">
               Añadir servicio
             </button>
           )}
@@ -152,11 +152,11 @@ export default function ServicesPage() {
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-4 text-sm text-olive">{notice}</p>}
         {!rates.length && !error && (
-          <p className="mt-5 rounded-md border border-sand bg-white p-4 text-sm text-ink/70">
+          <p className="mt-5 rounded-md border border-sand bg-paper-2 p-4 text-sm text-ink/70">
             Configura primero los tipos impositivos en Configuración para poder crear servicios.
           </p>
         )}
-        <div className="mt-5 overflow-hidden rounded-lg border border-olive/10 bg-white">
+        <div className="mt-5 overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
           {services.length === 0 ? (
             <p className="px-5 py-9 text-center text-sm text-ink/60">Aún no hay servicios en el catálogo.</p>
           ) : (
@@ -164,10 +164,10 @@ export default function ServicesPage() {
               {services.map((service) => (
                 <li key={service.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                   <div>
-                    <p className="font-medium text-ink">{service.name}{service.favorite ? " · Favorito" : ""}</p>
+                    <p className="font-medium text-ink">{service.name}{service.favorite ? " (Favorito)" : ""}</p>
                     <p className="mt-1 text-sm text-ink/60">
-                      {service.durationMinutes ? `${service.durationMinutes} min · ` : ""}
-                      IVA {service.taxPercentage ?? "—"}% · {service.description || "Sin descripción"}
+                      {service.durationMinutes ? `${service.durationMinutes} min; ` : ""}
+                      IVA {service.taxPercentage ?? "—"}%; {service.description || "Sin descripción"}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -181,7 +181,7 @@ export default function ServicesPage() {
                   </div>
 
                   {isAdmin && (
-                    <section className="mt-5 rounded-lg border border-olive/10 bg-white p-5">
+                    <section className="mt-5 rounded-lg border border-olive/10 bg-paper-2 p-5">
                       <h2 className="font-semibold text-ink">Combinaciones de servicios</h2>
                       <ul className="mt-3 divide-y divide-olive/10">
                         {bundles.map((bundle) => (
@@ -204,7 +204,7 @@ export default function ServicesPage() {
                             <option key={service.id} value={service.id}>{service.name}</option>
                           ))}
                         </select>
-                        <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-white">Crear combinación</button>
+                        <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink">Crear combinación</button>
                       </div>
                     </section>
                   )}
@@ -217,7 +217,7 @@ export default function ServicesPage() {
 
       {formOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
-          <form onSubmit={save} className="my-auto grid max-h-[92vh] w-full max-w-lg gap-4 overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+          <form onSubmit={save} className="my-auto grid max-h-[92vh] w-full max-w-lg gap-4 overflow-y-auto rounded-lg bg-paper-2 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">{editing ? "Editar servicio" : "Nuevo servicio"}</h2>
             <label className="text-sm">Nombre *
               <input name="name" required maxLength={160} defaultValue={editing?.name ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
@@ -231,7 +231,7 @@ export default function ServicesPage() {
             <label className="text-sm">Tipo impositivo *
               <select name="taxRateId" required defaultValue={editing?.taxRateId ?? ""} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3">
                 <option value="" disabled>Selecciona un impuesto</option>
-                {rates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.percentage}%</option>)}
+                {rates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} — {rate.percentage}%</option>)}
               </select>
             </label>
             <label className="text-sm">Duración estimada (minutos)
@@ -243,7 +243,7 @@ export default function ServicesPage() {
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
+              <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
             </div>
           </form>
         </div>

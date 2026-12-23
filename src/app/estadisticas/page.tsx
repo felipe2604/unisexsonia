@@ -57,22 +57,22 @@ export default function StatisticsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
-        <p className="text-sm text-olive/65">Ingresos reales y actividad registrada</p>
-        <h1 className="mt-1 text-3xl font-semibold text-ink">Estadísticas</h1>
-        <form onSubmit={apply} className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-olive/10 bg-white p-4">
+        <h1 className="text-2xl font-semibold text-ink">Estadísticas</h1>
+        <p className="mt-1 text-sm text-muted">Ingresos reales y actividad registrada</p>
+        <form onSubmit={apply} className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-olive/10 bg-paper-2 p-4">
           <label className="text-sm">Desde<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1 block min-h-10 rounded border border-olive/20 px-2" /></label>
           <label className="text-sm">Hasta<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="mt-1 block min-h-10 rounded border border-olive/20 px-2" /></label>
-          <button type="submit" className="min-h-10 rounded bg-olive px-4 text-sm font-semibold text-white">Aplicar</button>
+          <button type="submit" className="min-h-10 rounded bg-olive px-4 text-sm font-semibold text-accent-ink">Aplicar</button>
         </form>
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         {stats && (
           <>
             <section className="mt-4 grid gap-3 sm:grid-cols-2">
-              <article className="rounded-lg border border-olive/10 bg-white p-5"><p className="text-sm text-ink/60">Ingresos cobrados</p><p className="mt-2 text-2xl font-semibold text-olive">{euro(stats.income)}</p></article>
-              <article className="rounded-lg border border-olive/10 bg-white p-5"><p className="text-sm text-ink/60">Operaciones cobradas</p><p className="mt-2 text-2xl font-semibold text-olive">{stats.paidOperations}</p></article>
+              <article className="rounded-lg border border-olive/10 bg-paper-2 p-5"><p className="text-sm text-ink/60">Ingresos cobrados</p><p className="mt-2 text-2xl font-semibold text-olive">{euro(stats.income)}</p></article>
+              <article className="rounded-lg border border-olive/10 bg-paper-2 p-5"><p className="text-sm text-ink/60">Operaciones cobradas</p><p className="mt-2 text-2xl font-semibold text-olive">{stats.paidOperations}</p></article>
             </section>
             <section className="mt-4 grid gap-4 lg:grid-cols-2">
-              <article className="rounded-lg border border-olive/10 bg-white p-5">
+              <article className="rounded-lg border border-olive/10 bg-paper-2 p-5">
                 <h2 className="font-semibold text-ink">Ingresos por día</h2>
                 <ul className="mt-4 space-y-3">
                   {stats.daily.map((day) => <li key={day.date} className="grid grid-cols-[90px_1fr_auto] items-center gap-3 text-sm">
@@ -81,7 +81,7 @@ export default function StatisticsPage() {
                   {stats.daily.length === 0 && <li className="text-sm text-ink/55">No hay ingresos en el periodo.</li>}
                 </ul>
               </article>
-              <article className="rounded-lg border border-olive/10 bg-white p-5">
+              <article className="rounded-lg border border-olive/10 bg-paper-2 p-5">
                 <h2 className="font-semibold text-ink">Métodos de pago</h2>
                 <ul className="mt-4 divide-y divide-olive/10">
                   {stats.byMethod.map((item) => <li key={item.method} className="flex justify-between py-3 text-sm"><span>{item.method}</span><strong>{euro(item.total)}</strong></li>)}
@@ -93,7 +93,7 @@ export default function StatisticsPage() {
                 </ul>
               </article>
             </section>
-            <section className="mt-4 rounded-lg border border-olive/10 bg-white p-5">
+            <section className="mt-4 rounded-lg border border-olive/10 bg-paper-2 p-5">
               <h2 className="font-semibold text-ink">Clientes frecuentes en el periodo</h2>
               <ul className="mt-3 divide-y divide-olive/10">
                 {stats.frequentClients.map((client, index) => <li key={`${client.name}-${index}`} className="flex justify-between py-3 text-sm"><span>{client.name} {client.lastName ?? ""}</span><strong>{client.visits} visitas</strong></li>)}

@@ -75,33 +75,33 @@ export default function CashPage() {
     <AppShell>
       <div className="mx-auto max-w-[1050px] px-4 py-6 lg:px-8 lg:py-8">
         <div>
-          <p className="text-sm text-olive/65">Control diario de efectivo y cobros</p>
-          <h1 className="mt-1 text-3xl font-semibold text-ink">Caja</h1>
+          <h1 className="text-2xl font-semibold text-ink">Caja</h1>
+          <p className="mt-1 text-sm text-muted">Control diario de efectivo y cobros</p>
         </div>
         {error && <p role="alert" className="mt-4 rounded bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded bg-olive/10 p-3 text-sm text-olive">{notice}</p>}
 
         {loading ? (
-          <p role="status" className="mt-6 rounded-lg border border-olive/10 bg-white p-5 text-sm text-ink/60">Cargando caja…</p>
+          <p role="status" className="mt-6 rounded-lg border border-olive/10 bg-paper-2 p-5 text-sm text-ink/60">Cargando caja…</p>
         ) : !cash?.register ? (
-          <form onSubmit={(event) => void submit(event, "/api/cash", "POST", "Caja abierta.")} className="mt-6 max-w-md rounded-lg border border-olive/10 bg-white p-5">
+          <form onSubmit={(event) => void submit(event, "/api/cash", "POST", "Caja abierta.")} className="mt-6 max-w-md rounded-lg border border-olive/10 bg-paper-2 p-5">
             <h2 className="font-semibold text-ink">Abrir caja de hoy</h2>
             <p className="mt-1 text-sm text-ink/60">Introduce el efectivo que hay al iniciar la jornada.</p>
             <label className="mt-4 block text-sm">Saldo inicial (€)
               <input name="openingBalance" inputMode="decimal" defaultValue="0,00" required className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
             </label>
-            <button type="submit" disabled={busy} className="mt-4 min-h-11 rounded bg-olive px-4 font-semibold text-white disabled:opacity-60">{busy ? "Abriendo…" : "Abrir caja"}</button>
+            <button type="submit" disabled={busy} className="mt-4 min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-60">{busy ? "Abriendo…" : "Abrir caja"}</button>
           </form>
         ) : (
           <>
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-4 rounded-lg border border-olive/10 bg-white p-5">
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-4 rounded-lg border border-olive/10 bg-paper-2 p-5">
               <div>
-                <p className="text-sm text-ink/55">Caja abierta · {cash.register.businessDate}</p>
+                <p className="text-sm text-ink/55">Caja abierta, {cash.register.businessDate}</p>
                 <p className="mt-1 text-lg font-semibold text-ink">Saldo inicial: {cash.summary?.openingBalance}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setMovementOpen(true)} className="min-h-11 rounded border border-olive/20 px-4 text-sm font-medium text-olive">Registrar movimiento</button>
-                <button type="button" onClick={() => setCloseOpen(true)} disabled={busy} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-white disabled:opacity-60">Cerrar caja</button>
+                <button type="button" onClick={() => setCloseOpen(true)} disabled={busy} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink disabled:opacity-60">Cerrar caja</button>
               </div>
             </div>
 
@@ -114,21 +114,21 @@ export default function CashPage() {
                 ["Salidas", cash.summary?.exits],
                 ["Efectivo esperado", cash.summary?.expectedCash],
               ].map(([label, amount]) => (
-                <article key={label} className="rounded-lg border border-olive/10 bg-white p-4">
+                <article key={label} className="rounded-lg border border-olive/10 bg-paper-2 p-4">
                   <p className="text-sm text-ink/55">{label}</p>
                   <p className="mt-2 text-xl font-semibold text-olive">{amount ?? "—"}</p>
                 </article>
               ))}
             </section>
 
-            <section className="mt-5 rounded-lg border border-olive/10 bg-white">
+            <section className="mt-5 rounded-lg border border-olive/10 bg-paper-2">
               <h2 className="border-b border-olive/10 px-5 py-4 font-semibold text-ink">Movimientos de efectivo</h2>
               {cash.movements.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-ink/55">No hay entradas ni salidas registradas.</p>
               ) : (
                 <ul className="divide-y divide-olive/10">
                   {cash.movements.map((movement) => <li key={movement.id} className="flex justify-between gap-3 px-5 py-3 text-sm">
-                    <span>{movement.reason} · {movement.type}</span><strong>{movement.amount} €</strong>
+                    <span>{movement.reason}, {movement.type}</span><strong>{movement.amount} €</strong>
                   </li>)}
                 </ul>
               )}
@@ -136,13 +136,13 @@ export default function CashPage() {
           </>
         )}
 
-        <section className="mt-7 rounded-lg border border-olive/10 bg-white">
+        <section className="mt-7 rounded-lg border border-olive/10 bg-paper-2">
           <h2 className="border-b border-olive/10 px-5 py-4 font-semibold text-ink">Cierres anteriores</h2>
           {history.length === 0 ? <p className="px-5 py-5 text-sm text-ink/55">Todavía no hay cierres registrados.</p> : (
             <ul className="divide-y divide-olive/10">
               {history.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm">
                 <span>{item.businessDate}</span>
-                <span>Inicial: {item.openingBalance} € · contado: {item.countedBalance ?? "—"} €</span>
+                <span>Inicial: {item.openingBalance} €, contado: {item.countedBalance ?? "—"} €</span>
               </li>)}
             </ul>
           )}
@@ -151,7 +151,7 @@ export default function CashPage() {
 
       {movementOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4">
-          <form onSubmit={(event) => void submit(event, "/api/cash", "PUT", "Movimiento registrado.")} className="grid w-full max-w-md gap-4 rounded-lg bg-white p-6 shadow-xl">
+          <form onSubmit={(event) => void submit(event, "/api/cash", "PUT", "Movimiento registrado.")} className="grid w-full max-w-md gap-4 rounded-lg bg-paper-2 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">Movimiento de efectivo</h2>
             <label className="text-sm">Tipo
               <select name="type" className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option></select>
@@ -160,7 +160,7 @@ export default function CashPage() {
             <label className="text-sm">Motivo<input name="reason" required minLength={3} maxLength={500} className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" /></label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setMovementOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-white">Guardar movimiento</button>
+              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink">Guardar movimiento</button>
             </div>
           </form>
         </div>
@@ -170,7 +170,7 @@ export default function CashPage() {
           <form onSubmit={(event) => {
             void submit(event, "/api/cash", "PATCH", "Caja cerrada.");
             setCloseOpen(false);
-          }} className="grid w-full max-w-md gap-4 rounded-lg bg-white p-6 shadow-xl">
+          }} className="grid w-full max-w-md gap-4 rounded-lg bg-paper-2 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">Cerrar caja</h2>
             <p className="text-sm text-ink/60">Cuenta el efectivo físicamente. Se calculará y registrará cualquier diferencia.</p>
             <label className="text-sm">Efectivo contado (€)
@@ -178,7 +178,7 @@ export default function CashPage() {
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setCloseOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-white">Confirmar cierre</button>
+              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink">Confirmar cierre</button>
             </div>
           </form>
         </div>
