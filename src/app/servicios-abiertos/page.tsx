@@ -4,7 +4,14 @@ import { AppShell } from "@/components/app-shell";
 import { calculateInclusiveTotals, formatEuroCents } from "@/lib/money";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
-type Client = { id: string; firstName: string; lastName: string | null; isGeneric: boolean };
+type Client = {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  email: string | null;
+  isGeneric: boolean;
+};
 type CatalogItem = { id: string; name: string; price?: string; salePrice?: string; taxPercentage?: string };
 type Line = {
   id: string;
@@ -46,6 +53,7 @@ export default function OpenOperationsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [clientSearchOpen, setClientSearchOpen] = useState(false);
 
   const selected = operations.find((operation) => operation.id === selectedId);
   const totals = useMemo(
@@ -107,6 +115,8 @@ export default function OpenOperationsPage() {
       if (!response.ok) throw new Error(result.error ?? "No se pudo abrir la operación.");
       setNotice("Servicio abierto.");
       setClientId("");
+      setQuery("");
+      setClientSearchOpen(false);
       await load();
       setSelectedId(result.operation.id);
     } catch (reason) {
@@ -243,19 +253,41 @@ export default function OpenOperationsPage() {
               <input
                 id="new-operation-client"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setClientId("");
+                  setClientSearchOpen(true);
+                }}
+                onFocus={() => setClientSearchOpen(true)}
                 placeholder="Buscar cliente"
                 aria-label="Buscar cliente"
                 className="mt-3 min-h-11 w-full rounded border border-olive/20 px-3 text-sm"
               />
-              <select value={clientId} onChange={(event) => setClientId(event.target.value)} required className="mt-2 min-h-11 w-full rounded border border-olive/20 px-3 text-sm">
-                <option value="">Selecciona un cliente</option>
-                {clients.map((client) => (
-                  <option key={client.id} value={client.id}>
-                    {client.firstName} {client.lastName ?? ""}
-                  </option>
-                ))}
-              </select>
+              {clientSearchOpen && (
+                <div className="mt-2 max-h-52 overflow-y-auto rounded border border-olive/20 bg-white">
+                  {clients.length === 0 ? (
+                    <p className="px-3 py-3 text-sm text-ink/55">Sin coincidencias.</p>
+                  ) : (
+                    clients.slice(0, 20).map((client) => (
+                      <button
+                        key={client.id}
+                        type="button"
+                        onClick={() => {
+                          setClientId(client.id);
+                          setQuery(`${client.firstName} ${client.lastName ?? ""}`.trim());
+                          setClientSearchOpen(false);
+                        }}
+                        className="w-full border-b border-olive/10 px-3 py-2 text-left text-sm last:border-0 hover:bg-cream"
+                      >
+                        <strong className="block text-ink">{client.firstName} {client.lastName ?? ""}</strong>
+                        {(client.phone || client.email) && (
+                          <span className="block truncate text-xs text-ink/55">{[client.phone, client.email].filter(Boolean).join(" · ")}</span>
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
               <button type="submit" disabled={busy || !clientId} className="mt-3 min-h-11 w-full rounded bg-olive px-4 font-semibold text-white disabled:opacity-50">
                 Abrir operación
               </button>
