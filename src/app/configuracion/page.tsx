@@ -151,6 +151,27 @@ export default function SettingsPage() {
     }
   }
 
+  async function updateUser(id: string, patch: { active?: boolean; role?: "ADMINISTRADOR" | "EMPLEADO"; password?: string }) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar el usuario.");
+      setNotice("Usuario actualizado.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo actualizar el usuario.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
 
   return (
@@ -184,9 +205,36 @@ export default function SettingsPage() {
                   <span>
                     <strong>{user.name}</strong> · {user.email}
                   </span>
-                  <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-olive">
-                    {user.role === "ADMINISTRADOR" ? "Administrador" : "Empleado"} · {user.active ? "Activo" : "Inactivo"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={user.role}
+                      onChange={(event) => void updateUser(user.id, { role: event.target.value as "ADMINISTRADOR" | "EMPLEADO" })}
+                      disabled={busy}
+                      className="min-h-9 rounded border border-olive/20 px-2 text-xs"
+                    >
+                      <option value="EMPLEADO">Empleado</option>
+                      <option value="ADMINISTRADOR">Administrador</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void updateUser(user.id, { active: !user.active })}
+                      className={`min-h-9 rounded px-3 text-xs font-semibold ${user.active ? "text-red-700" : "text-olive"}`}
+                    >
+                      {user.active ? "Desactivar" : "Activar"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        const password = window.prompt("Nueva contraseña (12-72 caracteres)");
+                        if (password) void updateUser(user.id, { password });
+                      }}
+                      className="min-h-9 rounded border border-olive/20 px-3 text-xs text-olive"
+                    >
+                      Restablecer contraseña
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -10,6 +10,16 @@ type ClientRecord = Omit<ClientInput, "active"> & {
   active: boolean;
   isGeneric: boolean;
 };
+type ClientHistory = {
+  client: { firstName: string; lastName: string | null };
+  operations: Array<{
+    id: string;
+    status: string;
+    openedAt: string;
+    completedAt: string | null;
+    lines: Array<{ description: string; quantity: string; unitPrice: string }>;
+  }>;
+};
 
 const emptyClient: ClientInput = {
   firstName: "",
@@ -31,6 +41,8 @@ export default function ClientsPage() {
   const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [history, setHistory] = useState<ClientHistory | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const loadClients = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -112,6 +124,19 @@ export default function ClientsPage() {
     }
   }
 
+  async function openHistory(client: ClientRecord) {
+    setError("");
+    try {
+      const response = await fetch(`/api/clients/${client.id}/history`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo cargar el historial.");
+      setHistory(result);
+      setHistoryOpen(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo cargar el historial.");
+    }
+  }
+
   async function deactivateClient(client: ClientRecord) {
     if (!window.confirm(`¿Desactivar a ${client.firstName} ${client.lastName ?? ""}?`)) return;
     setError("");
@@ -184,6 +209,9 @@ export default function ClientsPage() {
                   <p className="text-sm text-ink/70">{client.phone || "Sin teléfono"}</p>
                   <p className="truncate text-sm text-ink/70">{client.email || "Sin correo"}</p>
                   <div className="flex gap-2">
+                    <button type="button" onClick={() => void openHistory(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
+                      Historial
+                    </button>
                     <button type="button" onClick={() => startEdit(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
                       Editar
                     </button>
@@ -199,6 +227,44 @@ export default function ClientsPage() {
           )}
         </section>
       </div>
+
+      {historyOpen && history && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
+          <section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl sm:p-7">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-ink">
+                Historial de {history.client.firstName} {history.client.lastName ?? ""}
+              </h2>
+              <button type="button" onClick={() => setHistoryOpen(false)} aria-label="Cerrar historial" className="rounded p-2 hover:bg-cream">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {history.operations.length === 0 ? (
+              <p className="mt-5 text-sm text-ink/55">Este cliente todavía no tiene operaciones.</p>
+            ) : (
+              <ul className="mt-5 divide-y divide-olive/10">
+                {history.operations.map((operation) => (
+                  <li key={operation.id} className="py-4">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <strong className="text-sm">{operation.status}</strong>
+                      <span className="text-xs text-ink/55">{new Date(operation.openedAt).toLocaleString("es-ES")}</span>
+                    </div>
+                    {operation.lines.length > 0 ? (
+                      <ul className="mt-2 space-y-1 text-sm text-ink/70">
+                        {operation.lines.map((line) => (
+                          <li key={line.description}>{line.description} · {line.quantity} × {line.unitPrice} €</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm text-ink/55">Sin conceptos registrados.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
 
       {editorOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4" role="presentation">

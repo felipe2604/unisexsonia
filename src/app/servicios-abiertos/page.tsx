@@ -158,6 +158,24 @@ export default function OpenOperationsPage() {
     }
   }
 
+  async function cancelOperation() {
+    if (!selected || !window.confirm("¿Cancelar esta operación? Los consumos de stock pendientes de cobro se revertirán.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/operations/${selected.id}/cancel`, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo cancelar la operación.");
+      setNotice("Operación cancelada.");
+      setSelectedId("");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo cancelar la operación.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function changeLine(line: Line, action: "PATCH" | "DELETE") {
     if (!selected || (action === "DELETE" && !window.confirm(`¿Quitar «${line.description}» de la operación?`))) return;
     setBusy(true);
@@ -330,14 +348,18 @@ export default function OpenOperationsPage() {
                 </ul>
 
                 {selected.status === "ABIERTA" && (
-                  <div className="flex justify-end border-t border-olive/10 p-4">
+                  <div className="flex flex-wrap justify-between gap-3 border-t border-olive/10 p-4">
+                    <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar operación</button>
                     <button type="button" disabled={busy || !selected.lines.length} onClick={() => void finishOperation()} className="min-h-11 rounded bg-olive px-5 font-semibold text-white disabled:opacity-50">Finalizar servicio</button>
                   </div>
                 )}
                 {selected.status === "PENDIENTE_COBRO" && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-olive/10 p-4">
                     <p className="text-sm text-amber-800">Se registrará el pago; la factura/ticket fiscal aún no está habilitado.</p>
-                    <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded bg-olive px-5 font-semibold text-white">Cobrar</button>
+                    <div className="flex gap-2">
+                      <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar</button>
+                      <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded bg-olive px-5 font-semibold text-white">Cobrar</button>
+                    </div>
                   </div>
                 )}
               </>

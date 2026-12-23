@@ -16,6 +16,12 @@ type ServiceRecord = {
   taxName: string | null;
   taxPercentage: string | null;
 };
+type BundleRecord = {
+  id: string;
+  name: string;
+  active: boolean;
+  lines: Array<{ serviceId: string; serviceName: string; quantity: number }>;
+};
 
 export default function ServicesPage() {
   const { data: session } = useSession();
@@ -26,22 +32,28 @@ export default function ServicesPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bundles, setBundles] = useState<BundleRecord[]>([]);
+  const [bundleName, setBundleName] = useState("");
+  const [bundleServiceIds, setBundleServiceIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setError("");
     try {
-      const [serviceResponse, rateResponse] = await Promise.all([
+      const [serviceResponse, rateResponse, bundleResponse] = await Promise.all([
         fetch("/api/services"),
         fetch("/api/tax-rates"),
+        fetch("/api/bundles"),
       ]);
-      const [serviceResult, rateResult] = await Promise.all([
+      const [serviceResult, rateResult, bundleResult] = await Promise.all([
         serviceResponse.json(),
         rateResponse.json(),
+        bundleResponse.json(),
       ]);
       if (!serviceResponse.ok) throw new Error(serviceResult.error);
       if (!rateResponse.ok) throw new Error(rateResult.error);
       setServices(serviceResult.services);
       setRates(rateResult.taxRates);
+      if (bundleResponse.ok) setBundles(bundleResult.bundles);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el catálogo.");
     }
@@ -95,6 +107,32 @@ export default function ServicesPage() {
     await load();
   }
 
+  async function createBundle() {
+    if (!bundleName.trim() || bundleServiceIds.length === 0) {
+      setError("Introduce un nombre y añade al menos un servicio.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/bundles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: bundleName, serviceIds: bundleServiceIds }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo crear la combinación.");
+      setBundleName("");
+      setBundleServiceIds([]);
+      setNotice("Combinación creada.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo crear la combinación.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
 
   return (
@@ -141,6 +179,35 @@ export default function ServicesPage() {
                       </>
                     )}
                   </div>
+
+                  {isAdmin && (
+                    <section className="mt-5 rounded-lg border border-olive/10 bg-white p-5">
+                      <h2 className="font-semibold text-ink">Combinaciones de servicios</h2>
+                      <ul className="mt-3 divide-y divide-olive/10">
+                        {bundles.map((bundle) => (
+                          <li key={bundle.id} className="py-3 text-sm">
+                            <strong>{bundle.name}</strong>
+                            <p className="mt-1 text-ink/60">{bundle.lines.map((line) => line.serviceName).join(" + ")}</p>
+                          </li>
+                        ))}
+                        {bundles.length === 0 && <li className="py-3 text-sm text-ink/55">Aún no hay combinaciones.</li>}
+                      </ul>
+                      <div className="mt-4 grid gap-3 border-t border-olive/10 pt-4 md:grid-cols-[1fr_1fr_auto]">
+                        <input value={bundleName} onChange={(event) => setBundleName(event.target.value)} maxLength={160} placeholder="Nombre de la combinación" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
+                        <select
+                          multiple
+                          value={bundleServiceIds}
+                          onChange={(event) => setBundleServiceIds([...event.currentTarget.selectedOptions].map((option) => option.value))}
+                          className="min-h-11 rounded border border-olive/20 px-3 text-sm"
+                        >
+                          {services.map((service) => (
+                            <option key={service.id} value={service.id}>{service.name}</option>
+                          ))}
+                        </select>
+                        <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-white">Crear combinación</button>
+                      </div>
+                    </section>
+                  )}
                 </li>
               ))}
             </ul>
