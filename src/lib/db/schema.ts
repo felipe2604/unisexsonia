@@ -65,6 +65,7 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     role: userRoleEnum("role").notNull().default("EMPLEADO"),
     active: boolean("active").notNull().default(true),
+    sessionVersion: integer("session_version").notNull().default(0),
     ...timestamps(),
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],

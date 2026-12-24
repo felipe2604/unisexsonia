@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { isSessionVersionCurrent } from "@/lib/session-version";
 
 export class AuthenticationError extends Error {
   constructor() {
@@ -23,12 +24,21 @@ export async function requireUser() {
   if (!session?.user?.id) throw new AuthenticationError();
 
   const [user] = await db
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role, active: users.active })
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      active: users.active,
+      sessionVersion: users.sessionVersion,
+    })
     .from(users)
     .where(eq(users.id, session.user.id))
     .limit(1);
 
-  if (!user?.active) throw new AuthenticationError();
+  if (!user?.active || !isSessionVersionCurrent(session.user.sessionVersion, user.sessionVersion)) {
+    throw new AuthenticationError();
+  }
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 

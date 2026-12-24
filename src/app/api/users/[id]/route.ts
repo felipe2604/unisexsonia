@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireAdmin } from "@/lib/api-auth";
 import { db } from "@/lib/db";
@@ -52,7 +52,10 @@ export async function PATCH(
     if (name !== undefined) values.name = name;
     if (role !== undefined) values.role = role;
     if (active !== undefined) values.active = active;
-    if (password !== undefined) values.passwordHash = await bcrypt.hash(password, 12);
+    if (password !== undefined) {
+      values.passwordHash = await bcrypt.hash(password, 12);
+      values.sessionVersion = sql`${users.sessionVersion} + 1`;
+    }
 
     const [updated] = await tx.update(users).set(values).where(eq(users.id, id)).returning({
       id: users.id,
