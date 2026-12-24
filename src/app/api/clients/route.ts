@@ -25,7 +25,9 @@ export async function GET(request: NextRequest) {
   }
 
   const query = request.nextUrl.searchParams.get("q")?.trim().slice(0, 100) ?? "";
-  const conditions = [eqActive()];
+  const conditions = request.nextUrl.searchParams.get("includeInactive") === "1"
+    ? []
+    : [eqActive()];
   if (query) {
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
     conditions.push(

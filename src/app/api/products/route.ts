@@ -5,11 +5,14 @@ import { db } from "@/lib/db";
 import { auditLog, inventoryMovements, products, taxRates } from "@/lib/db/schema";
 import { productInputSchema } from "@/lib/validation/product";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
   try {
-    await requireUser();
+    if (includeInactive) await requireAdmin();
+    else await requireUser();
   } catch (error) {
     if (error instanceof AuthenticationError) return NextResponse.json({ error: error.message }, { status: 401 });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: 403 });
     throw error;
   }
   const records = await db
@@ -30,12 +33,12 @@ export async function GET() {
     })
     .from(products)
     .leftJoin(taxRates, eq(products.taxRateId, taxRates.id))
-    .where(eq(products.active, true))
+    .where(includeInactive ? undefined : eq(products.active, true))
     .orderBy(asc(products.name));
 
   return NextResponse.json({
     products: records,
-    lowStock: records.filter((product) => Number(product.stock) <= Number(product.minimumStock)),
+    lowStock: records.filter((product) => product.active && Number(product.stock) <= Number(product.minimumStock)),
   });
 }
 

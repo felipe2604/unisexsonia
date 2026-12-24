@@ -1,6 +1,8 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { DatabaseBackups } from "@/components/database-backups";
+import { useToast } from "@/components/toast-provider";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -31,10 +33,10 @@ const blankSettings: Settings = {
 
 export default function SettingsPage() {
   const { data: session } = useSession();
+  const toast = useToast();
   const [settings, setSettings] = useState<Settings>(blankSettings);
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [users, setUsers] = useState<AppUser[]>([]);
 
@@ -76,9 +78,9 @@ export default function SettingsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo guardar la configuración.");
       setSettings(result.settings);
-      setNotice("Datos de la peluquería guardados.");
+      toast.success("Datos de la peluquería guardados.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo guardar la configuración.");
+      toast.error(reason instanceof Error ? reason.message : "No se pudo guardar la configuración.");
     } finally {
       setBusy(false);
     }
@@ -99,10 +101,10 @@ export default function SettingsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo crear el impuesto.");
       form.reset();
-      setNotice("Tipo impositivo creado.");
+      toast.success("Tipo impositivo creado.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo crear el impuesto.");
+      toast.error(reason instanceof Error ? reason.message : "No se pudo crear el impuesto.");
     } finally {
       setBusy(false);
     }
@@ -114,10 +116,10 @@ export default function SettingsPage() {
       const response = await fetch(`/api/tax-rates/${rate.id}`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo desactivar.");
-      setNotice("Tipo impositivo desactivado.");
+      toast.success("Tipo impositivo desactivado.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo desactivar el impuesto.");
+      toast.error(reason instanceof Error ? reason.message : "No se pudo desactivar el impuesto.");
     }
   }
 
@@ -127,7 +129,6 @@ export default function SettingsPage() {
     const formData = new FormData(form);
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const response = await fetch("/api/users", {
         method: "POST",
@@ -142,10 +143,10 @@ export default function SettingsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo crear el usuario.");
       form.reset();
-      setNotice(`Usuario ${result.user.name} creado.`);
+      toast.success(`Usuario ${result.user.name} creado.`);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo crear el usuario.");
+      toast.error(reason instanceof Error ? reason.message : "No se pudo crear el usuario.");
     } finally {
       setBusy(false);
     }
@@ -154,7 +155,6 @@ export default function SettingsPage() {
   async function updateUser(id: string, patch: { active?: boolean; role?: "ADMINISTRADOR" | "EMPLEADO"; password?: string }) {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const response = await fetch(`/api/users/${id}`, {
         method: "PATCH",
@@ -163,10 +163,10 @@ export default function SettingsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar el usuario.");
-      setNotice("Usuario actualizado.");
+      toast.success("Usuario actualizado.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo actualizar el usuario.");
+      toast.error(reason instanceof Error ? reason.message : "No se pudo actualizar el usuario.");
     } finally {
       setBusy(false);
     }
@@ -180,7 +180,6 @@ export default function SettingsPage() {
         <h1 className="text-2xl font-semibold text-ink">Configuración</h1>
         <p className="mt-1 text-sm text-muted">Datos y preferencias de la peluquería</p>
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-        {notice && <p role="status" className="mt-4 text-sm text-olive">{notice}</p>}
 
         <form onSubmit={saveSettings} className="mt-6 grid gap-4 rounded-lg border border-olive/10 bg-paper-2 p-5 sm:grid-cols-2">
           <h2 className="font-semibold text-ink sm:col-span-2">Datos del establecimiento</h2>
@@ -271,6 +270,8 @@ export default function SettingsPage() {
             </form>
           )}
         </section>
+
+        {isAdmin && <DatabaseBackups />}
 
         <aside className="mt-5 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           El módulo de facturación fiscal, la validación de VERI*FACTU y la emisión de documentos están pendientes. No uses esta aplicación como sistema fiscal definitivo.

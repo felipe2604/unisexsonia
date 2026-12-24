@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type CashData = {
@@ -18,6 +19,7 @@ type CashHistory = {
 };
 
 export default function CashPage() {
+  const toast = useToast();
   const [cash, setCash] = useState<CashData | null>(null);
   const [history, setHistory] = useState<CashHistory[]>([]);
   const [movementOpen, setMovementOpen] = useState(false);
@@ -60,8 +62,9 @@ export default function CashPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo completar la operación.");
       setNotice(result.closed
-        ? `Caja cerrada. Esperado: ${result.closed.expected}; contado: ${result.closed.counted}; diferencia: ${result.closed.difference}.`
-        : success);
+        ? `Esperado: ${result.closed.expected}; contado: ${result.closed.counted}; diferencia: ${result.closed.difference}.`
+        : "");
+      toast.success(success);
       setMovementOpen(false);
       await load();
     } catch (reason) {

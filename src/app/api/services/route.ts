@@ -5,11 +5,14 @@ import { auditLog, serviceCategories, services, taxRates } from "@/lib/db/schema
 import { AuthenticationError, AuthorizationError, requireAdmin, requireUser } from "@/lib/authz";
 import { serviceInputSchema } from "@/lib/validation/service";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
   try {
-    await requireUser();
+    if (includeInactive) await requireAdmin();
+    else await requireUser();
   } catch (error) {
     if (error instanceof AuthenticationError) return NextResponse.json({ error: error.message }, { status: 401 });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: 403 });
     throw error;
   }
 
@@ -31,7 +34,7 @@ export async function GET() {
     .from(services)
     .leftJoin(serviceCategories, eq(services.categoryId, serviceCategories.id))
     .leftJoin(taxRates, eq(services.taxRateId, taxRates.id))
-    .where(eq(services.active, true))
+    .where(includeInactive ? undefined : eq(services.active, true))
     .orderBy(asc(serviceCategories.sortOrder), asc(services.name));
 
   return NextResponse.json({ services: records });

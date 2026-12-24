@@ -55,6 +55,7 @@ export const inventoryMovementTypeEnum = pgEnum("inventory_movement_type", [
   "DEVOLUCION",
 ]);
 export const cashMovementTypeEnum = pgEnum("cash_movement_type", ["ENTRADA", "SALIDA"]);
+export const appointmentViewEnum = pgEnum("appointment_view", ["day", "week", "month"]);
 
 export const users = pgTable(
   "users",
@@ -70,6 +71,11 @@ export const users = pgTable(
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],
 );
+
+export const appointmentPreferences = pgTable("appointment_preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  defaultView: appointmentViewEnum("default_view").notNull().default("week"),
+});
 
 export const clients = pgTable(
   "clients",

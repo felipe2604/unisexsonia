@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -12,6 +13,8 @@ type ServiceRecord = {
   price: string;
   durationMinutes: number | null;
   favorite: boolean;
+  active: boolean;
+  categoryId: string | null;
   taxRateId: string | null;
   taxName: string | null;
   taxPercentage: string | null;
@@ -25,22 +28,24 @@ type BundleRecord = {
 
 export default function ServicesPage() {
   const { data: session } = useSession();
+  const toast = useToast();
+  const isAdmin = session?.user?.role === "ADMINISTRADOR";
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [editing, setEditing] = useState<ServiceRecord | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [bundles, setBundles] = useState<BundleRecord[]>([]);
   const [bundleName, setBundleName] = useState("");
   const [bundleServiceIds, setBundleServiceIds] = useState<string[]>([]);
+  const [togglingServiceId, setTogglingServiceId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError("");
     try {
       const [serviceResponse, rateResponse, bundleResponse] = await Promise.all([
-        fetch("/api/services"),
+        fetch(isAdmin ? "/api/services?includeInactive=1" : "/api/services"),
         fetch("/api/tax-rates"),
         fetch("/api/bundles"),
       ]);
@@ -57,7 +62,7 @@ export default function ServicesPage() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el catálogo.");
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -74,7 +79,7 @@ export default function ServicesPage() {
       price: data.get("price"),
       durationMinutes: data.get("durationMinutes") ? Number(data.get("durationMinutes")) : undefined,
       favorite: data.get("favorite") === "on",
-      active: true,
+      active: editing?.active ?? true,
     };
     try {
       const response = await fetch(editing ? `/api/services/${editing.id}` : "/api/services", {
@@ -86,25 +91,47 @@ export default function ServicesPage() {
       if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el servicio.");
       setFormOpen(false);
       setEditing(null);
-      setNotice(editing ? "Servicio actualizado." : "Servicio creado.");
+      toast.success(editing ? "Servicio actualizado." : "Servicio creado.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo guardar el servicio.");
+      const message = reason instanceof Error ? reason.message : "No se pudo guardar el servicio.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
   }
 
-  async function deactivate(service: ServiceRecord) {
-    if (!window.confirm(`¿Desactivar «${service.name}»? El historial no se borrará.`)) return;
-    const response = await fetch(`/api/services/${service.id}`, { method: "DELETE" });
-    const result = await response.json();
-    if (!response.ok) {
-      setError(result.error ?? "No se pudo desactivar el servicio.");
-      return;
+  async function toggleService(service: ServiceRecord) {
+    setError("");
+    setTogglingServiceId(service.id);
+    try {
+      const response = await fetch(`/api/services/${service.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: service.name,
+          description: service.description ?? "",
+          categoryId: service.categoryId ?? "",
+          taxRateId: service.taxRateId,
+          price: service.price,
+          durationMinutes: service.durationMinutes ?? undefined,
+          favorite: service.favorite,
+          active: !service.active,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo cambiar el estado del servicio.");
+      const message = service.active ? "Servicio desactivado." : "Servicio activado.";
+      toast.success(message);
+      await load();
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "No se pudo cambiar el estado del servicio.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setTogglingServiceId(null);
     }
-    setNotice("Servicio desactivado.");
-    await load();
   }
 
   async function createBundle() {
@@ -124,16 +151,16 @@ export default function ServicesPage() {
       if (!response.ok) throw new Error(result.error ?? "No se pudo crear la combinación.");
       setBundleName("");
       setBundleServiceIds([]);
-      setNotice("Combinación creada.");
+      toast.success("Combinación creada.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo crear la combinación.");
+      const message = reason instanceof Error ? reason.message : "No se pudo crear la combinación.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
   }
-
-  const isAdmin = session?.user?.role === "ADMINISTRADOR";
 
   return (
     <AppShell>
@@ -150,19 +177,18 @@ export default function ServicesPage() {
           )}
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-        {notice && <p role="status" className="mt-4 text-sm text-olive">{notice}</p>}
         {!rates.length && !error && (
           <p className="mt-5 rounded-md border border-sand bg-paper-2 p-4 text-sm text-ink/70">
             Configura primero los tipos impositivos en Configuración para poder crear servicios.
           </p>
         )}
-        <div className="mt-5 overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {services.length === 0 ? (
-            <p className="px-5 py-9 text-center text-sm text-ink/60">Aún no hay servicios en el catálogo.</p>
+            <p className="rounded-lg border border-olive/10 bg-paper-2 p-8 text-sm text-ink/60 sm:col-span-2 lg:col-span-3">Aún no hay servicios en el catálogo.</p>
           ) : (
-            <ul className="divide-y divide-olive/10">
-              {services.map((service) => (
-                <li key={service.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            services.map((service) => (
+              <article key={service.id} className={`rounded-lg border border-olive/10 bg-paper-2 p-5 ${service.active ? "" : "opacity-65"}`}>
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-medium text-ink">{service.name}{service.favorite ? " (Favorito)" : ""}</p>
                     <p className="mt-1 text-sm text-ink/60">
@@ -170,49 +196,61 @@ export default function ServicesPage() {
                       IVA {service.taxPercentage ?? "—"}%; {service.description || "Sin descripción"}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <strong className="text-olive">{service.price} €</strong>
-                    {isAdmin && (
-                      <>
-                        <button type="button" onClick={() => { setEditing(service); setFormOpen(true); setError(""); }} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive">Editar</button>
-                        <button type="button" onClick={() => void deactivate(service)} className="min-h-10 rounded px-2 text-sm text-red-700">Desactivar</button>
-                      </>
-                    )}
+                  <span className={service.active ? "h-fit rounded bg-olive/10 px-2 py-1 text-xs text-olive" : "h-fit rounded bg-ink/10 px-2 py-1 text-xs text-ink/60"}>
+                    {service.active ? "Activo" : "Inactivo"}
+                  </span>
+                </div>
+                <p className="mt-4 text-lg font-semibold text-olive">{service.price} €</p>
+                {isAdmin && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <label className="flex min-h-10 items-center gap-2 rounded px-2 text-sm text-ink/70">
+                      <input
+                        type="checkbox"
+                        checked={service.active}
+                        disabled={togglingServiceId === service.id}
+                        onChange={() => void toggleService(service)}
+                        aria-label={`${service.active ? "Desactivar" : "Activar"} ${service.name}`}
+                        className="h-4 w-4 accent-olive"
+                      />
+                      {service.active ? "Activo" : "Inactivo"}
+                    </label>
+                    <button type="button" onClick={() => { setEditing(service); setFormOpen(true); setError(""); }} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive">Editar</button>
                   </div>
-
-                  {isAdmin && (
-                    <section className="mt-5 rounded-lg border border-olive/10 bg-paper-2 p-5">
-                      <h2 className="font-semibold text-ink">Combinaciones de servicios</h2>
-                      <ul className="mt-3 divide-y divide-olive/10">
-                        {bundles.map((bundle) => (
-                          <li key={bundle.id} className="py-3 text-sm">
-                            <strong>{bundle.name}</strong>
-                            <p className="mt-1 text-ink/60">{bundle.lines.map((line) => line.serviceName).join(" + ")}</p>
-                          </li>
-                        ))}
-                        {bundles.length === 0 && <li className="py-3 text-sm text-ink/55">Aún no hay combinaciones.</li>}
-                      </ul>
-                      <div className="mt-4 grid gap-3 border-t border-olive/10 pt-4 md:grid-cols-[1fr_1fr_auto]">
-                        <input value={bundleName} onChange={(event) => setBundleName(event.target.value)} maxLength={160} placeholder="Nombre de la combinación" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
-                        <select
-                          multiple
-                          value={bundleServiceIds}
-                          onChange={(event) => setBundleServiceIds([...event.currentTarget.selectedOptions].map((option) => option.value))}
-                          className="min-h-11 rounded border border-olive/20 px-3 text-sm"
-                        >
-                          {services.map((service) => (
-                            <option key={service.id} value={service.id}>{service.name}</option>
-                          ))}
-                        </select>
-                        <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink">Crear combinación</button>
-                      </div>
-                    </section>
-                  )}
-                </li>
-              ))}
-            </ul>
+                )}
+              </article>
+            ))
           )}
         </div>
+
+        {isAdmin && (
+          <section className="mt-5 rounded-lg border border-olive/10 bg-paper-2 p-5">
+            <h2 className="font-semibold text-ink">Combinaciones de servicios</h2>
+            <p className="mt-1 text-sm text-ink/60">Permiten guardar juntos servicios que se suelen ofrecer en conjunto. Por ahora son una referencia del catálogo: no se añaden automáticamente a una operación ni tienen un precio de paquete.</p>
+            <ul className="mt-3 divide-y divide-olive/10">
+              {bundles.map((bundle) => (
+                <li key={bundle.id} className="py-3 text-sm">
+                  <strong>{bundle.name}</strong>
+                  <p className="mt-1 text-ink/60">{bundle.lines.map((line) => line.serviceName).join(" + ")}</p>
+                </li>
+              ))}
+              {bundles.length === 0 && <li className="py-3 text-sm text-ink/55">Aún no hay combinaciones.</li>}
+            </ul>
+            <div className="mt-4 grid gap-3 border-t border-olive/10 pt-4 md:grid-cols-[1fr_1fr_auto]">
+              <input value={bundleName} onChange={(event) => setBundleName(event.target.value)} maxLength={160} placeholder="Nombre de la combinación" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
+              <select
+                multiple
+                value={bundleServiceIds}
+                onChange={(event) => setBundleServiceIds([...event.currentTarget.selectedOptions].map((option) => option.value))}
+                className="min-h-11 rounded border border-olive/20 px-3 text-sm"
+              >
+                {services.filter((service) => service.active).map((service) => (
+                  <option key={service.id} value={service.id}>{service.name}</option>
+                ))}
+              </select>
+              <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink">Crear combinación</button>
+            </div>
+          </section>
+        )}
       </div>
 
       {formOpen && (

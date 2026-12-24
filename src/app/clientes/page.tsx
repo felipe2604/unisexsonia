@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import type { ClientInput } from "@/lib/validation/client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Search, UserRoundPlus, X } from "lucide-react";
@@ -33,6 +34,7 @@ const emptyClient: ClientInput = {
 };
 
 export default function ClientsPage() {
+  const toast = useToast();
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export default function ClientsPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [togglingClientId, setTogglingClientId] = useState<string | null>(null);
   const [history, setHistory] = useState<ClientHistory | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -48,7 +50,7 @@ export default function ClientsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/clients?q=${encodeURIComponent(query)}`, { signal });
+      const response = await fetch(`/api/clients?q=${encodeURIComponent(query)}&includeInactive=1`, { signal });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudieron cargar los clientes.");
       setClients(result.clients);
@@ -78,13 +80,11 @@ export default function ClientsPage() {
 
   function startCreate() {
     setEditing(null);
-    setMessage("");
     setEditorOpen(true);
   }
 
   function startEdit(client: ClientRecord) {
     setEditing(client);
-    setMessage("");
     setEditorOpen(true);
   }
 
@@ -92,7 +92,6 @@ export default function ClientsPage() {
     event.preventDefault();
     setSaving(true);
     setError("");
-    setMessage("");
     const formData = new FormData(event.currentTarget);
     const payload = {
       firstName: formData.get("firstName"),
@@ -115,10 +114,12 @@ export default function ClientsPage() {
       if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el cliente.");
       setEditorOpen(false);
       setEditing(null);
-      setMessage(editing ? "Cliente actualizado." : "Cliente creado.");
+      toast.success(editing ? "Cliente actualizado." : "Cliente creado.");
       await loadClients();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo guardar el cliente.");
+      const message = reason instanceof Error ? reason.message : "No se pudo guardar el cliente.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -137,17 +138,38 @@ export default function ClientsPage() {
     }
   }
 
-  async function deactivateClient(client: ClientRecord) {
-    if (!window.confirm(`¿Desactivar a ${client.firstName} ${client.lastName ?? ""}?`)) return;
+  async function toggleClient(client: ClientRecord) {
     setError("");
+    setTogglingClientId(client.id);
     try {
-      const response = await fetch(`/api/clients/${client.id}`, { method: "DELETE" });
+      const active = !client.active;
+      const response = await fetch(`/api/clients/${client.id}`, {
+        method: active ? "PATCH" : "DELETE",
+        ...(active && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            firstName: client.firstName,
+            lastName: client.lastName ?? "",
+            phone: client.phone ?? "",
+            email: client.email ?? "",
+            taxId: client.taxId ?? "",
+            billingAddress: client.billingAddress ?? "",
+            notes: client.notes ?? "",
+            active: true,
+          }),
+        }),
+      });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "No se pudo desactivar el cliente.");
-      setMessage("Cliente desactivado. Su historial se conserva.");
+      if (!response.ok) throw new Error(result.error ?? "No se pudo cambiar el estado del cliente.");
+      const message = active ? "Cliente activado." : "Cliente desactivado. Su historial se conserva.";
+      toast.success(message);
       await loadClients();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo desactivar el cliente.");
+      const message = reason instanceof Error ? reason.message : "No se pudo cambiar el estado del cliente.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setTogglingClientId(null);
     }
   }
 
@@ -182,7 +204,6 @@ export default function ClientsPage() {
           />
         </div>
 
-        {message && <p role="status" className="mt-4 text-sm text-olive">{message}</p>}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
         <section className="mt-4 overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
@@ -208,18 +229,26 @@ export default function ClientsPage() {
                   </div>
                   <p className="text-sm text-ink/70">{client.phone || "Sin teléfono"}</p>
                   <p className="truncate text-sm text-ink/70">{client.email || "Sin correo"}</p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!client.isGeneric && (
+                      <label className="flex min-h-10 items-center gap-2 rounded px-2 text-xs text-ink/70">
+                        <input
+                          type="checkbox"
+                          checked={client.active}
+                          disabled={togglingClientId === client.id}
+                          onChange={() => void toggleClient(client)}
+                          aria-label={`${client.active ? "Desactivar" : "Activar"} a ${client.firstName} ${client.lastName ?? ""}`}
+                          className="h-4 w-4 accent-olive"
+                        />
+                        {client.active ? "Activo" : "Inactivo"}
+                      </label>
+                    )}
                     <button type="button" onClick={() => void openHistory(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
                       Historial
                     </button>
                     <button type="button" onClick={() => startEdit(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
                       Editar
                     </button>
-                    {!client.isGeneric && (
-                      <button type="button" onClick={() => void deactivateClient(client)} className="min-h-10 rounded px-3 text-sm text-red-700 hover:bg-red-50">
-                        Desactivar
-                      </button>
-                    )}
                   </div>
                 </li>
               ))}

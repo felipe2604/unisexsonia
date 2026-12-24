@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import { Download, Printer, ShieldAlert } from "lucide-react";
 
 type DocumentRow = {
@@ -19,6 +20,7 @@ type DocumentRow = {
 type OperationRow = { id: string; status: string; clientName: string; clientLastName: string | null };
 
 export default function InvoicingPage() {
+  const toast = useToast();
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [operations, setOperations] = useState<OperationRow[]>([]);
   const [operationId, setOperationId] = useState("");
@@ -55,7 +57,7 @@ export default function InvoicingPage() {
       setNotice(body.error ?? "No se pudo crear el documento.");
       return;
     }
-    setNotice("Documento interno creado. No tiene validez fiscal.");
+    toast.success("Documento interno creado. No tiene validez fiscal.");
     await load();
   }
 

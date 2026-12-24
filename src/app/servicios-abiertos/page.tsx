@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import { calculateInclusiveTotals, formatEuroCents } from "@/lib/money";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -38,6 +39,7 @@ const paymentMethods = [
 ] as const;
 
 export default function OpenOperationsPage() {
+  const toast = useToast();
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<CatalogItem[]>([]);
   const [products, setProducts] = useState<CatalogItem[]>([]);
@@ -113,7 +115,8 @@ export default function OpenOperationsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo abrir la operación.");
-      setNotice("Servicio abierto.");
+      setNotice("");
+      toast.success("Servicio abierto.");
       setClientId("");
       setQuery("");
       setClientSearchOpen(false);
@@ -143,6 +146,8 @@ export default function OpenOperationsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo añadir la línea.");
+      setNotice("");
+      toast.success("Línea añadida.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo añadir la línea.");
@@ -159,7 +164,8 @@ export default function OpenOperationsPage() {
       const response = await fetch(`/api/operations/${selected.id}/finish`, { method: "POST" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo finalizar la operación.");
-      setNotice("Servicio finalizado; ya está pendiente de cobro.");
+      setNotice("");
+      toast.success("Servicio finalizado; ya está pendiente de cobro.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo finalizar la operación.");
@@ -176,7 +182,8 @@ export default function OpenOperationsPage() {
       const response = await fetch(`/api/operations/${selected.id}/cancel`, { method: "POST" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo cancelar la operación.");
-      setNotice("Operación cancelada.");
+      setNotice("");
+      toast.success("Operación cancelada.");
       setSelectedId("");
       await load();
     } catch (reason) {
@@ -200,6 +207,8 @@ export default function OpenOperationsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar la línea.");
+      setNotice("");
+      toast.success(action === "DELETE" ? "Línea eliminada." : "Línea actualizada.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo actualizar la línea.");
@@ -227,7 +236,8 @@ export default function OpenOperationsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudo registrar el cobro.");
       setPaymentOpen(false);
-      setNotice(`Cobro registrado. Cambio: ${result.change}. ${result.fiscalNotice}`);
+      setNotice(`Cambio: ${result.change}. ${result.fiscalNotice}`);
+      toast.success("Cobro registrado.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo registrar el cobro.");

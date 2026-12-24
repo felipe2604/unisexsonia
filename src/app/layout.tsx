@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat, Syne } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { ToastProvider } from "@/components/toast-provider";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -26,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className={`${montserrat.variable} ${syne.variable} antialiased`}>
-        <Providers>{children}</Providers>
+        <Providers><ToastProvider>{children}</ToastProvider></Providers>
       </body>
     </html>
   );

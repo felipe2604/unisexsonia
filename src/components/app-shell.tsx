@@ -9,7 +9,6 @@ import {
   CalendarDays,
   ClipboardPlus,
   ConciergeBell,
-  LayoutDashboard,
   Menu,
   Package,
   Scissors,
@@ -23,14 +22,14 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "Inicio", shortName: "Inicio", group: "Jornada", href: "/", icon: LayoutDashboard },
+  { name: "Inicio", shortName: "Inicio", group: "Jornada", href: "/", icon: Scissors },
   { name: "Servicios abiertos", shortName: "Abiertos", group: "Jornada", href: "/servicios-abiertos", icon: ClipboardPlus },
   { name: "Agenda", shortName: "Citas", group: "Jornada", href: "/citas", icon: CalendarDays },
   { name: "Clientes", shortName: "Clientes", group: "Catálogo", href: "/clientes", icon: Users },
   { name: "Servicios", shortName: "Servicios", group: "Catálogo", href: "/catalogo-servicios", icon: Scissors },
   { name: "Productos", shortName: "Productos", group: "Catálogo", href: "/productos", icon: Package },
-  { name: "Caja", shortName: "Caja", group: "Administración", href: "/caja", icon: Banknote },
-  { name: "Facturación", shortName: "Facturas", group: "Administración", href: "/facturacion", icon: ReceiptText },
+  { name: "Caja", shortName: "Caja", group: "Caja y facturación", href: "/caja", icon: Banknote },
+  { name: "Facturación", shortName: "Facturas", group: "Caja y facturación", href: "/facturacion", icon: ReceiptText },
   { name: "Estadísticas", shortName: "Estadísticas", group: "Administración", href: "/estadisticas", icon: BarChart3 },
   { name: "Configuración", shortName: "Ajustes", group: "Administración", href: "/configuracion", icon: Settings },
 ];

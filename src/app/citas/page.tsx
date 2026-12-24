@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/components/toast-provider";
 import {
   CalendarDays,
   Check,
@@ -11,8 +12,10 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppointmentStatus } from "@/lib/validation/appointment";
+import { appointmentViewSchema, type AppointmentView } from "@/lib/validation/appointment-preference";
+import { addDays, dateKey, getRange, monthGrid, moveCalendarDate, startOfDay, startOfWeek } from "./calendar";
 
 type Client = { id: string; firstName: string; lastName: string | null };
 type Service = { id: string; name: string; durationMinutes: number | null };
@@ -65,10 +68,17 @@ const timeFormatter = new Intl.DateTimeFormat("es-ES", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const monthFormatter = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" });
 
 export default function AppointmentsPage() {
+  const toast = useToast();
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
-  const [view, setView] = useState<"day" | "week">("day");
+  const [view, setView] = useState<AppointmentView>("week");
+  const [defaultView, setDefaultView] = useState<AppointmentView>("week");
+  const [preferenceReady, setPreferenceReady] = useState(false);
+  const [preferenceSaving, setPreferenceSaving] = useState(false);
+  const [preferenceError, setPreferenceError] = useState("");
+  const viewChanged = useRef(false);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -81,7 +91,6 @@ export default function AppointmentsPage() {
   const [agendaAvailable, setAgendaAvailable] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const selectedAppointment = useMemo(
     () => appointments.find((appointment) => appointment.id === selectedAppointmentId) ?? null,
@@ -118,7 +127,7 @@ export default function AppointmentsPage() {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       setError(reason instanceof Error ? reason.message : "No se pudieron cargar las citas.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [selectedDate, view]);
 
@@ -127,6 +136,24 @@ export default function AppointmentsPage() {
     void loadAppointments(controller.signal);
     return () => controller.abort();
   }, [loadAppointments]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/appointments/preferences", { signal: controller.signal })
+      .then((response) => readResponse<{ defaultView: unknown }>(response))
+      .then((result) => {
+        const parsed = appointmentViewSchema.safeParse(result.defaultView);
+        if (!parsed.success) throw new Error("La preferencia de agenda no es válida.");
+        setDefaultView(parsed.data);
+        if (!viewChanged.current) setView(parsed.data);
+        setPreferenceReady(true);
+      })
+      .catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === "AbortError") return;
+        setPreferenceError(reason instanceof Error ? reason.message : "No se pudo cargar la vista predeterminada.");
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -183,8 +210,27 @@ export default function AppointmentsPage() {
   }
 
   function moveDate(amount: number) {
-    setSelectedDate((current) => addDays(current, amount * (view === "day" ? 1 : 7)));
+    setSelectedDate((current) => moveCalendarDate(current, view, amount));
     setSelectedAppointmentId(null);
+  }
+
+  async function saveDefaultView(nextView: AppointmentView) {
+    setPreferenceSaving(true);
+    setPreferenceError("");
+    try {
+      const response = await fetch("/api/appointments/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ defaultView: nextView }),
+      });
+      await readResponse(response);
+      setDefaultView(nextView);
+      toast.success("Vista predeterminada guardada.");
+    } catch (reason) {
+      setPreferenceError(reason instanceof Error ? reason.message : "No se pudo guardar la vista predeterminada.");
+    } finally {
+      setPreferenceSaving(false);
+    }
   }
 
   function selectDate(date: Date) {
@@ -235,7 +281,7 @@ export default function AppointmentsPage() {
       setSelectedAppointmentId(result.appointment.id);
       setFormOpen(false);
       setEditing(null);
-      setNotice(result.hasOverlap === true
+      toast.success(result.hasOverlap === true
         ? "Cita guardada con solapamiento confirmado."
         : editing ? "Cita actualizada." : "Cita agendada.");
       await loadAppointments(undefined, savedStart);
@@ -249,7 +295,6 @@ export default function AppointmentsPage() {
   async function updateStatus(appointment: Appointment, status: "CONFIRMADA" | "COMPLETADA" | "CANCELADA") {
     if (status === "CANCELADA" && !window.confirm(`¿Cancelar la cita de ${appointment.clientFirstName}?`)) return;
     setError("");
-    setNotice("");
     try {
       const response = await fetch(`/api/appointments/${appointment.id}`, {
         method: "PATCH",
@@ -258,14 +303,14 @@ export default function AppointmentsPage() {
       });
       const result = await readJson(response);
       if (!response.ok) throw new Error(errorMessage(result, `Error del servidor (${response.status}).`));
-      setNotice(status === "CANCELADA" ? "Cita cancelada." : status === "COMPLETADA" ? "Cita marcada como realizada." : "Cita confirmada.");
+      toast.success(status === "CANCELADA" ? "Cita cancelada." : status === "COMPLETADA" ? "Cita marcada como realizada." : "Cita confirmada.");
       await loadAppointments();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo actualizar la cita.");
     }
   }
 
-  const title = view === "day"
+  const title = view === "month" ? monthFormatter.format(selectedDate) : view === "day"
     ? dayFormatter.format(selectedDate)
     : `${shortDayFormatter.format(startOfWeek(selectedDate))} — ${dayFormatter.format(addDays(startOfWeek(selectedDate), 6))}`;
 
@@ -307,7 +352,7 @@ export default function AppointmentsPage() {
                 type="button"
                 role="tab"
                 aria-selected={view === "day"}
-                onClick={() => setView("day")}
+                onClick={() => { viewChanged.current = true; setView("day"); }}
                 className={`rounded-full px-4 py-2 text-label-sm transition-colors ${view === "day" ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
               >
                 Día
@@ -316,12 +361,32 @@ export default function AppointmentsPage() {
                 type="button"
                 role="tab"
                 aria-selected={view === "week"}
-                onClick={() => setView("week")}
+                onClick={() => { viewChanged.current = true; setView("week"); }}
                 className={`rounded-full px-4 py-2 text-label-sm transition-colors ${view === "week" ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
               >
                 Semana
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === "month"}
+                onClick={() => { viewChanged.current = true; setView("month"); }}
+                className={`rounded-full px-4 py-2 text-label-sm transition-colors ${view === "month" ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
+              >
+                Mes
+              </button>
             </div>
+            <label className="flex items-center gap-2 text-body-sm text-muted">
+              Vista predeterminada
+              <select value={defaultView} disabled={!preferenceReady || preferenceSaving} onChange={(event) => {
+                const parsed = appointmentViewSchema.safeParse(event.target.value);
+                if (parsed.success) void saveDefaultView(parsed.data);
+              }} className="min-h-10 rounded-full border border-rule bg-surface px-3 text-ink disabled:opacity-50">
+                <option value="day">Día</option>
+                <option value="week">Semana</option>
+                <option value="month">Mes</option>
+              </select>
+            </label>
             <button type="button" disabled={!agendaAvailable} onClick={() => startCreate(selectedDate)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-olive px-5 text-label-lg text-accent-ink shadow-sm transition-colors hover:bg-olive/90 disabled:cursor-not-allowed disabled:opacity-50">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Nueva cita
@@ -330,14 +395,14 @@ export default function AppointmentsPage() {
         </div>
 
         {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mb-4 rounded-lg border border-success/20 bg-success-container px-4 py-3 text-body-sm text-success">{notice}</p>}
+        {preferenceError && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body-sm text-red-800">Vista predeterminada: {preferenceError}</p>}
 
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <section aria-label={view === "day" ? "Citas del día" : "Citas de la semana"} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-surface shadow-sm">
+          <section aria-label={view === "day" ? "Citas del día" : view === "week" ? "Citas de la semana" : "Citas del mes"} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-surface shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-olive" aria-hidden="true" />
-                <h2 className="text-title-md text-ink">{view === "day" ? "Citas del día" : "Semana"}</h2>
+                <h2 className="text-title-md text-ink">{view === "day" ? "Citas del día" : view === "week" ? "Semana" : "Mes"}</h2>
               </div>
               <p className="text-body-sm text-muted">
                 {view === "day" ? `${dayAppointments.length} ${dayAppointments.length === 1 ? "cita" : "citas"}` : `${appointments.length} ${appointments.length === 1 ? "cita" : "citas"}`}
@@ -354,7 +419,7 @@ export default function AppointmentsPage() {
                 onSelect={(appointment) => setSelectedAppointmentId(appointment.id)}
                 onCreate={() => startCreate(selectedDate)}
               />
-            ) : (
+            ) : view === "week" ? (
               <WeekAgenda
                 date={selectedDate}
                 appointments={appointments}
@@ -365,6 +430,18 @@ export default function AppointmentsPage() {
                   setSelectedAppointmentId(appointment.id);
                 }}
                 onCreate={(date) => startCreate(date)}
+              />
+            ) : (
+              <MonthAgenda
+                date={selectedDate}
+                appointments={appointments}
+                selectedId={selectedAppointmentId}
+                canCreate={agendaAvailable}
+                onSelect={(date, appointment) => {
+                  setSelectedDate(date);
+                  setSelectedAppointmentId(appointment.id);
+                }}
+                onCreate={startCreate}
               />
             )}
           </section>
@@ -582,6 +659,48 @@ function WeekAgenda({
   );
 }
 
+function MonthAgenda({
+  date, appointments, selectedId, canCreate, onSelect, onCreate,
+}: {
+  date: Date;
+  appointments: Appointment[];
+  selectedId: string | null;
+  canCreate: boolean;
+  onSelect: (date: Date, appointment: Appointment) => void;
+  onCreate: (date: Date) => void;
+}) {
+  const days = monthGrid(date);
+  return (
+    <div className="overflow-x-auto">
+      <div className="grid min-w-[700px] grid-cols-7">
+        {["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((day) => (
+          <div key={day} className="border-b border-rule bg-paper-2 px-2 py-2 text-label-sm text-muted">{day}</div>
+        ))}
+        {days.map((day, index) => {
+          if (!day) return <div key={`empty-${index}`} className="min-h-32 border-b border-r border-rule bg-paper-2/50" />;
+          const key = dateKey(day);
+          const dailyAppointments = appointments.filter((appointment) => dateKey(new Date(appointment.startsAt)) === key);
+          return (
+            <section key={key} aria-label={dayFormatter.format(day)} className="min-h-32 border-b border-r border-rule p-2">
+              <button type="button" disabled={!canCreate} onClick={() => onCreate(day)}
+                aria-label={`Añadir cita el ${dayFormatter.format(day)}`}
+                className={`mb-2 grid h-8 w-8 place-items-center rounded-full text-body-sm hover:bg-paper-3 disabled:opacity-50 ${key === dateKey(new Date()) ? "bg-olive font-semibold text-accent-ink" : "text-ink"}`}>
+                {day.getDate()}
+              </button>
+              <div className="space-y-2">
+                {dailyAppointments.map((appointment) => (
+                  <AppointmentCard key={appointment.id} compact appointment={appointment}
+                    selected={selectedId === appointment.id} onClick={() => onSelect(day, appointment)} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function AppointmentCard({
   appointment,
   selected,
@@ -720,32 +839,6 @@ function isConflict(value: unknown): value is Conflict {
 
 function errorMessage(result: Record<string, unknown>, fallback: string) {
   return typeof result.error === "string" ? result.error : fallback;
-}
-
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function addDays(date: Date, amount: number) {
-  const result = startOfDay(date);
-  result.setDate(result.getDate() + amount);
-  return result;
-}
-
-function startOfWeek(date: Date) {
-  const result = startOfDay(date);
-  result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
-  return result;
-}
-
-function getRange(date: Date, view: "day" | "week") {
-  const from = view === "day" ? startOfDay(date) : startOfWeek(date);
-  const to = addDays(from, view === "day" ? 1 : 7);
-  return { from: from.toISOString(), to: to.toISOString() };
-}
-
-function dateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function defaultStart(date: Date) {

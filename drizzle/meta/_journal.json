@@ -22,6 +22,13 @@
       "when": 1798099717854,
       "tag": "0002_lazy_caretaker",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798103488212,
+      "tag": "0003_free_kabuki",
+      "breakpoints": true
     }
   ]
 }
