@@ -22,7 +22,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "Inicio", shortName: "Inicio", group: "Jornada", href: "/", icon: Scissors },
   { name: "Servicios abiertos", shortName: "Abiertos", group: "Jornada", href: "/servicios-abiertos", icon: ClipboardPlus },
   { name: "Agenda", shortName: "Citas", group: "Jornada", href: "/citas", icon: CalendarDays },
   { name: "Clientes", shortName: "Clientes", group: "Catálogo", href: "/clientes", icon: Users },
@@ -51,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <div className="flex h-[76px] items-center justify-between border-b border-rule px-5 salon:h-[84px] salon:justify-center salon:px-2">
-          <Link href="/" title="Peluquería Unisex Sonia" className="flex items-center gap-3 salon:flex-col salon:gap-1" onClick={() => setOpen(false)}>
+          <Link href="/" title="Inicio" aria-label="Inicio" aria-current={pathname === "/" ? "page" : undefined} className="flex items-center gap-3 salon:flex-col salon:gap-1" onClick={() => setOpen(false)}>
             <span className="grid h-10 w-10 place-items-center rounded-full bg-olive text-accent-ink shadow-sm">
               <Scissors className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
             </span>
@@ -129,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <ConciergeBell className="h-4 w-4" />
             <span>Unisex Sonia</span>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-ink">{currentPage?.name ?? "Gestión"}</span>
+            <span className="font-semibold text-ink">{currentPage?.name ?? (pathname === "/" ? "Inicio" : "Gestión")}</span>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <button

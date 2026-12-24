@@ -19,13 +19,6 @@ type ServiceRecord = {
   taxName: string | null;
   taxPercentage: string | null;
 };
-type BundleRecord = {
-  id: string;
-  name: string;
-  active: boolean;
-  lines: Array<{ serviceId: string; serviceName: string; quantity: number }>;
-};
-
 export default function ServicesPage() {
   const { data: session } = useSession();
   const toast = useToast();
@@ -36,29 +29,23 @@ export default function ServicesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [bundles, setBundles] = useState<BundleRecord[]>([]);
-  const [bundleName, setBundleName] = useState("");
-  const [bundleServiceIds, setBundleServiceIds] = useState<string[]>([]);
   const [togglingServiceId, setTogglingServiceId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError("");
     try {
-      const [serviceResponse, rateResponse, bundleResponse] = await Promise.all([
+      const [serviceResponse, rateResponse] = await Promise.all([
         fetch(isAdmin ? "/api/services?includeInactive=1" : "/api/services"),
         fetch("/api/tax-rates"),
-        fetch("/api/bundles"),
       ]);
-      const [serviceResult, rateResult, bundleResult] = await Promise.all([
+      const [serviceResult, rateResult] = await Promise.all([
         serviceResponse.json(),
         rateResponse.json(),
-        bundleResponse.json(),
       ]);
       if (!serviceResponse.ok) throw new Error(serviceResult.error);
       if (!rateResponse.ok) throw new Error(rateResult.error);
       setServices(serviceResult.services);
       setRates(rateResult.taxRates);
-      if (bundleResponse.ok) setBundles(bundleResult.bundles);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el catálogo.");
     }
@@ -134,34 +121,6 @@ export default function ServicesPage() {
     }
   }
 
-  async function createBundle() {
-    if (!bundleName.trim() || bundleServiceIds.length === 0) {
-      setError("Introduce un nombre y añade al menos un servicio.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/bundles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: bundleName, serviceIds: bundleServiceIds }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "No se pudo crear la combinación.");
-      setBundleName("");
-      setBundleServiceIds([]);
-      toast.success("Combinación creada.");
-      await load();
-    } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "No se pudo crear la combinación.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
@@ -222,35 +181,6 @@ export default function ServicesPage() {
           )}
         </div>
 
-        {isAdmin && (
-          <section className="mt-5 rounded-lg border border-olive/10 bg-paper-2 p-5">
-            <h2 className="font-semibold text-ink">Combinaciones de servicios</h2>
-            <p className="mt-1 text-sm text-ink/60">Permiten guardar juntos servicios que se suelen ofrecer en conjunto. Por ahora son una referencia del catálogo: no se añaden automáticamente a una operación ni tienen un precio de paquete.</p>
-            <ul className="mt-3 divide-y divide-olive/10">
-              {bundles.map((bundle) => (
-                <li key={bundle.id} className="py-3 text-sm">
-                  <strong>{bundle.name}</strong>
-                  <p className="mt-1 text-ink/60">{bundle.lines.map((line) => line.serviceName).join(" + ")}</p>
-                </li>
-              ))}
-              {bundles.length === 0 && <li className="py-3 text-sm text-ink/55">Aún no hay combinaciones.</li>}
-            </ul>
-            <div className="mt-4 grid gap-3 border-t border-olive/10 pt-4 md:grid-cols-[1fr_1fr_auto]">
-              <input value={bundleName} onChange={(event) => setBundleName(event.target.value)} maxLength={160} placeholder="Nombre de la combinación" className="min-h-11 rounded border border-olive/20 px-3 text-sm" />
-              <select
-                multiple
-                value={bundleServiceIds}
-                onChange={(event) => setBundleServiceIds([...event.currentTarget.selectedOptions].map((option) => option.value))}
-                className="min-h-11 rounded border border-olive/20 px-3 text-sm"
-              >
-                {services.filter((service) => service.active).map((service) => (
-                  <option key={service.id} value={service.id}>{service.name}</option>
-                ))}
-              </select>
-              <button type="button" disabled={busy} onClick={() => void createBundle()} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink">Crear combinación</button>
-            </div>
-          </section>
-        )}
       </div>
 
       {formOpen && (

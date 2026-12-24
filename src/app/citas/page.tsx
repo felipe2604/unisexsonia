@@ -12,7 +12,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { AppointmentStatus } from "@/lib/validation/appointment";
 import { appointmentViewSchema, type AppointmentView } from "@/lib/validation/appointment-preference";
 import { addDays, dateKey, getRange, monthGrid, moveCalendarDate, startOfDay, startOfWeek } from "./calendar";
@@ -46,6 +46,7 @@ type FormValues = {
   durationMinutes: number;
   notes: string;
 };
+type SearchOption = { id: string; label: string };
 
 const initialForm: FormValues = {
   clientId: "",
@@ -100,6 +101,26 @@ export default function AppointmentsPage() {
     () => appointments.filter((appointment) => dateKey(new Date(appointment.startsAt)) === dateKey(selectedDate)),
     [appointments, selectedDate],
   );
+  const clientOptions = useMemo(() => {
+    const options = clients.map((client) => ({
+      id: client.id,
+      label: `${client.firstName} ${client.lastName ?? ""}`.trim(),
+    }));
+    if (editing && !options.some((option) => option.id === editing.clientId)) {
+      options.unshift({
+        id: editing.clientId,
+        label: `${editing.clientFirstName} ${editing.clientLastName ?? ""}`.trim(),
+      });
+    }
+    return options;
+  }, [clients, editing]);
+  const serviceOptions = useMemo(() => {
+    const options = services.map((service) => ({ id: service.id, label: service.name }));
+    if (editing && !options.some((option) => option.id === editing.serviceId)) {
+      options.unshift({ id: editing.serviceId, label: editing.serviceName });
+    }
+    return options;
+  }, [editing, services]);
 
   const loadAppointments = useCallback(async (signal?: AbortSignal, targetDate = selectedDate) => {
     const range = getRange(targetDate, view);
@@ -484,31 +505,31 @@ export default function AppointmentsPage() {
               </button>
             </div>
             <form onSubmit={(event) => void saveAppointment(event)} className="grid gap-4">
-              <label className="grid gap-1.5 text-label-lg text-ink">
-                Cliente *
-                <select required value={form.clientId} onChange={(event) => {
-                  setForm({ ...form, clientId: event.target.value });
+              <SearchablePicker
+                label="Cliente"
+                placeholder="Escribe el nombre del cliente"
+                options={clientOptions}
+                value={form.clientId}
+                onChange={(clientId) => {
+                  setForm((current) => ({ ...current, clientId }));
                   setConflicts([]);
-                }} className="min-h-11 w-full rounded-md border border-rule px-3 text-body-md">
-                  <option value="" disabled>Selecciona un cliente</option>
-                  {clients.map((client) => (
-                    <option key={client.id} value={client.id}>{client.firstName} {client.lastName ?? ""}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1.5 text-label-lg text-ink">
-                Servicio *
-                <select required value={form.serviceId} onChange={(event) => {
-                  const service = services.find((item) => item.id === event.target.value);
-                  setForm({ ...form, serviceId: event.target.value, durationMinutes: service?.durationMinutes ?? 30 });
+                }}
+              />
+              <SearchablePicker
+                label="Servicio"
+                placeholder="Escribe el nombre del servicio"
+                options={serviceOptions}
+                value={form.serviceId}
+                onChange={(serviceId) => {
+                  const service = services.find((item) => item.id === serviceId);
+                  setForm((current) => ({
+                    ...current,
+                    serviceId,
+                    ...(serviceId ? { durationMinutes: service ? service.durationMinutes ?? 30 : current.durationMinutes } : {}),
+                  }));
                   setConflicts([]);
-                }} className="min-h-11 w-full rounded-md border border-rule px-3 text-body-md">
-                  <option value="" disabled>Selecciona un servicio</option>
-                  {services.map((service) => (
-                    <option key={service.id} value={service.id}>{service.name}</option>
-                  ))}
-                </select>
-              </label>
+                }}
+              />
               <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
                 <label className="grid gap-1.5 text-label-lg text-ink">
                   Fecha y hora *
@@ -562,6 +583,129 @@ export default function AppointmentsPage() {
       )}
     </AppShell>
   );
+}
+
+function SearchablePicker({
+  label,
+  placeholder,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  options: SearchOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const inputId = useId();
+  const listId = `${inputId}-options`;
+  const selectedLabel = options.find((option) => option.id === value)?.label;
+  const [query, setQuery] = useState(selectedLabel ?? "");
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const matches = useMemo(() => {
+    const normalizedQuery = normalizeSearch(query);
+    return options.filter((option) => normalizeSearch(option.label).includes(normalizedQuery));
+  }, [options, query]);
+  const visibleOptions = matches.slice(0, 20);
+
+  useEffect(() => {
+    if (selectedLabel !== undefined) setQuery(selectedLabel);
+  }, [selectedLabel]);
+
+  function choose(option: SearchOption) {
+    setQuery(option.label);
+    onChange(option.id);
+    setOpen(false);
+    setActiveIndex(-1);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      setOpen(false);
+      setActiveIndex(-1);
+      return;
+    }
+    if (event.key === "ArrowDown" && visibleOptions.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex((index) => index < 0 ? 0 : Math.min(index + 1, visibleOptions.length - 1));
+      return;
+    }
+    if (event.key === "ArrowUp" && visibleOptions.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex((index) => index < 0 ? visibleOptions.length - 1 : Math.max(index - 1, 0));
+      return;
+    }
+    if (event.key === "Enter" && open && visibleOptions.length) {
+      event.preventDefault();
+      choose(visibleOptions[activeIndex < 0 ? 0 : activeIndex]);
+    }
+  }
+
+  return (
+    <div className="relative grid gap-1.5">
+      <label htmlFor={inputId} className="text-label-lg text-ink">{label} *</label>
+      <input
+        id={inputId}
+        type="text"
+        role="combobox"
+        aria-required="true"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+        autoComplete="off"
+        value={query}
+        placeholder={placeholder}
+        onFocus={() => {
+          setOpen(true);
+          setActiveIndex(0);
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={handleKeyDown}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+          setActiveIndex(0);
+          if (value) onChange("");
+        }}
+        className="min-h-11 w-full rounded-md border border-rule px-3 text-body-md"
+      />
+      {open && (
+        <div className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-md border border-rule bg-surface shadow-lg">
+          {visibleOptions.length ? (
+            <div id={listId} role="listbox" aria-label={label} className="py-1">
+              {visibleOptions.map((option, index) => (
+                <div
+                  id={`${listId}-${index}`}
+                  key={option.id}
+                  role="option"
+                  aria-selected={value === option.id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => choose(option)}
+                  className={`cursor-pointer px-3 py-2 text-sm text-ink hover:bg-paper-2 ${activeIndex === index ? "bg-paper-2" : ""}`}
+                >
+                  {option.label}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p role="status" className="px-3 py-2 text-sm text-muted">No se encontraron coincidencias.</p>
+          )}
+          {matches.length > visibleOptions.length && (
+            <p className="border-t border-rule px-3 py-2 text-xs text-muted">Mostrando 20 resultados; escribe para afinar la búsqueda.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function normalizeSearch(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
 }
 
 function DayAgenda({
