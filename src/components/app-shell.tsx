@@ -16,7 +16,6 @@ import {
   Users,
   X,
   LogOut,
-  ReceiptText,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -27,8 +26,7 @@ const navigation = [
   { name: "Clientes", shortName: "Clientes", group: "Catálogo", href: "/clientes", icon: Users },
   { name: "Servicios", shortName: "Servicios", group: "Catálogo", href: "/catalogo-servicios", icon: Scissors },
   { name: "Productos", shortName: "Productos", group: "Catálogo", href: "/productos", icon: Package },
-  { name: "Caja", shortName: "Caja", group: "Caja y facturación", href: "/caja", icon: Banknote },
-  { name: "Facturación", shortName: "Facturas", group: "Caja y facturación", href: "/facturacion", icon: ReceiptText },
+  { name: "Caja y facturación", shortName: "Caja", group: "Caja y facturación", href: "/caja", icon: Banknote },
   { name: "Estadísticas", shortName: "Estadísticas", group: "Administración", href: "/estadisticas", icon: BarChart3 },
   { name: "Configuración", shortName: "Ajustes", group: "Administración", href: "/configuracion", icon: Settings },
 ];
