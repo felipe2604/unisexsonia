@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { auditLog, serviceCategories, services, taxRates } from "@/lib/db/schema";
 import { AuthenticationError, AuthorizationError, requireAdmin, requireUser } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { serviceInputSchema } from "@/lib/validation/service";
 
 export async function GET(request: NextRequest) {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
   const auth = await currentAdmin();
   if (auth instanceof NextResponse) return auth;
   const user = auth;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -116,9 +117,4 @@ async function currentAdmin() {
     }
     throw error;
   }
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }

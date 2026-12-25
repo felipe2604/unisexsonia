@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, cashMovements, cashRegisters, payments } from "@/lib/db/schema";
 import { formatEuroCents, parseEuroCents } from "@/lib/money";
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -184,7 +185,7 @@ export async function PUT(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -256,11 +257,6 @@ export async function PATCH(request: NextRequest) {
 
   if (!closed) return NextResponse.json({ error: "No hay una caja abierta para hoy." }, { status: 409 });
   return NextResponse.json({ closed });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function madridBusinessDate() {

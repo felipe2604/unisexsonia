@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -10,6 +11,12 @@ const credentialsSchema = z.object({
   email: z.email().max(254),
   password: z.string().min(1).refine((value) => Buffer.byteLength(value, "utf8") <= 72),
 });
+
+let dummyPasswordHashPromise: Promise<string> | null = null;
+function getDummyPasswordHash() {
+  dummyPasswordHashPromise ??= bcrypt.hash(randomBytes(32).toString("hex"), 12);
+  return dummyPasswordHashPromise;
+}
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
@@ -37,7 +44,9 @@ export const authOptions: NextAuthOptions = {
           .where(sql`lower(${users.email}) = ${parsed.data.email.toLowerCase()}`)
           .limit(1);
 
-        if (!user || !user.active || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+        const passwordHash = user?.passwordHash ?? await getDummyPasswordHash();
+        const passwordMatches = await bcrypt.compare(parsed.data.password, passwordHash);
+        if (!user || !user.active || !passwordMatches) {
           return null;
         }
 

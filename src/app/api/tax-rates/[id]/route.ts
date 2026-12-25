@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthenticationError, AuthorizationError, requireAdmin } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, taxRates } from "@/lib/db/schema";
 import { taxRateInputSchema } from "@/lib/validation/tax-rate";
@@ -18,7 +19,7 @@ async function admin() {
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await admin();
   if (user instanceof NextResponse) return user;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id } = await context.params;
   if (!isUuid(id)) return NextResponse.json({ error: "Tipo impositivo no encontrado." }, { status: 404 });
 
@@ -54,7 +55,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await admin();
   if (user instanceof NextResponse) return user;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id } = await context.params;
   if (!isUuid(id)) return NextResponse.json({ error: "Tipo impositivo no encontrado." }, { status: 404 });
 
@@ -71,11 +72,6 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     entityId: id,
   });
   return NextResponse.json({ success: true });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function isUuid(value: string) {

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { findOverlappingAppointments, scheduledAppointmentStatuses } from "@/lib/appointment-overlap";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { appointments, auditLog, clients, services } from "@/lib/db/schema";
 import { appointmentInputSchema } from "@/lib/validation/appointment";
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -159,11 +160,6 @@ export async function POST(request: NextRequest) {
     { appointment: result.appointment, hasOverlap: result.hasOverlap },
     { status: 201 },
   );
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function isAppointmentsTableMissing(error: unknown): boolean {

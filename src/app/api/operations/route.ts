@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, clients, operations, operationLines } from "@/lib/db/schema";
 import { openOperationSchema } from "@/lib/validation/operation";
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -93,9 +94,4 @@ export async function POST(request: NextRequest) {
 
   if (!operation) return NextResponse.json({ error: "El cliente no existe o está inactivo." }, { status: 404 });
   return NextResponse.json({ operation }, { status: 201 });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }

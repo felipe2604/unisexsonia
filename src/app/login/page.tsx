@@ -4,6 +4,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { Scissors } from "lucide-react";
+import { safeRedirectPath } from "@/lib/request-security";
 
 function LoginForm() {
   const router = useRouter();
@@ -29,8 +30,8 @@ function LoginForm() {
         return;
       }
 
-      const destination = searchParams.get("callbackUrl");
-      router.replace(destination?.startsWith("/") ? destination : "/");
+      const destination = safeRedirectPath(searchParams.get("callbackUrl"));
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("No se pudo iniciar sesión. Inténtalo de nuevo.");

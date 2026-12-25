@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import {
   auditLog,
@@ -18,8 +19,7 @@ export async function POST(
 ) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   }
 

@@ -6,6 +6,7 @@ import {
   scheduledAppointmentStatuses,
 } from "@/lib/appointment-overlap";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { appointments, auditLog, clients, services } from "@/lib/db/schema";
 import {
@@ -19,7 +20,7 @@ export async function PATCH(
 ) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   const { id } = await context.params;
   if (!validId(id)) return NextResponse.json({ error: "Cita no encontrada." }, { status: 404 });
@@ -158,11 +159,6 @@ export async function PATCH(
   }
 
   return NextResponse.json({ appointment: result.appointment, hasOverlap: result.hasOverlap });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function validId(id: string) {

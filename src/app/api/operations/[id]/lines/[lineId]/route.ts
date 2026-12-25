@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, operationLines, operations } from "@/lib/db/schema";
 import { operationLineInputSchema } from "@/lib/validation/operation";
@@ -10,7 +11,7 @@ type RouteContext = { params: Promise<{ id: string; lineId: string }> };
 export async function PATCH(request: NextRequest, context: RouteContext) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id, lineId } = await context.params;
   if (!isUuid(id) || !isUuid(lineId)) return NextResponse.json({ error: "Línea no encontrada." }, { status: 404 });
 
@@ -57,7 +58,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 export async function DELETE(request: NextRequest, context: RouteContext) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id, lineId } = await context.params;
   if (!isUuid(id) || !isUuid(lineId)) return NextResponse.json({ error: "Línea no encontrada." }, { status: 404 });
 
@@ -89,11 +90,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     );
   }
   return NextResponse.json({ success: true });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function isUuid(value: string) {

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthenticationError, AuthorizationError, requireAdmin } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, products, taxRates } from "@/lib/db/schema";
 import { productUpdateInputSchema } from "@/lib/validation/product";
@@ -18,7 +19,7 @@ async function admin() {
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await admin();
   if (user instanceof NextResponse) return user;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id } = await context.params;
   if (!isUuid(id)) return NextResponse.json({ error: "Producto no encontrado." }, { status: 404 });
 
@@ -75,11 +76,6 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     );
   }
   return NextResponse.json({ product: result.product });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 function isUuid(value: string) {

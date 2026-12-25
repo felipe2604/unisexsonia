@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { appointmentPreferences } from "@/lib/db/schema";
 import { appointmentPreferenceSchema } from "@/lib/validation/appointment-preference";
@@ -24,12 +25,7 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  const origin = request.headers.get("origin");
-  try {
-    if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
-      return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
-    }
-  } catch {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   }
 

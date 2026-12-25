@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthenticationError, AuthorizationError, requireAdmin } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, services, taxRates } from "@/lib/db/schema";
 import { serviceInputSchema } from "@/lib/validation/service";
@@ -19,11 +20,6 @@ function validId(id: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
-}
-
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -31,7 +27,7 @@ export async function PATCH(
   const auth = await currentAdmin();
   if (auth instanceof NextResponse) return auth;
   const user = auth;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id } = await context.params;
   if (!validId(id)) return NextResponse.json({ error: "Servicio no encontrado." }, { status: 404 });
 
@@ -92,7 +88,7 @@ export async function DELETE(
   const auth = await currentAdmin();
   if (auth instanceof NextResponse) return auth;
   const user = auth;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   const { id } = await context.params;
   if (!validId(id)) return NextResponse.json({ error: "Servicio no encontrado." }, { status: 404 });
 
