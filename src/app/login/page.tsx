@@ -41,13 +41,17 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-[400px] rounded-lg border border-rule bg-surface p-7 shadow-sm sm:p-9">
+    <form
+      onSubmit={submit}
+      className="w-full max-w-[420px] rounded-xl border border-rule/80 bg-surface p-7 shadow-[0_20px_50px_-24px_rgba(21,66,46,0.28)] sm:p-9"
+    >
       <div className="mb-7">
-        <span className="grid h-10 w-10 place-items-center rounded-full bg-olive text-accent-ink">
-          <Scissors className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-olive text-accent-ink shadow-sm ring-4 ring-olive/10">
+          <Scissors className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
         </span>
         <h1 className="mt-5 text-2xl text-well-ink">Peluquería Unisex Sonia</h1>
         <p className="mt-1 text-sm text-well-muted">Acceso privado para el equipo</p>
+        <span className="mt-4 block h-0.5 w-10 rounded-full bg-sand" aria-hidden="true" />
       </div>
       <label className="mb-4 block text-sm font-medium text-well-ink">
         Correo electrónico
@@ -75,7 +79,7 @@ function LoginForm() {
       <button
         type="submit"
         disabled={busy}
-        className="min-h-11 w-full rounded-md bg-olive px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-olive/90 disabled:opacity-60"
+        className="min-h-11 w-full rounded-full bg-olive px-4 text-sm font-semibold text-accent-ink shadow-sm transition-colors duration-state-change hover:bg-olive/90 disabled:opacity-60"
       >
         {busy ? "Entrando…" : "Iniciar sesión"}
       </button>
@@ -85,7 +89,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-cream px-4 py-8">
+    <main className="salon-ambient-bg grid min-h-screen place-items-center px-4 py-8">
       <Suspense fallback={<div className="text-sm text-olive">Cargando acceso…</div>}>
         <LoginForm />
       </Suspense>

@@ -164,52 +164,72 @@ export default function ProductsPage() {
             <h1 className="text-2xl font-semibold text-ink">Productos</h1>
             <p className="mt-1 text-sm text-muted">Existencias y venta de productos</p>
           </div>
-          {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-md bg-olive px-4 font-semibold text-accent-ink">Añadir producto</button>}
+          {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">Añadir producto</button>}
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {
-            const low = Number(product.stock) <= Number(product.minimumStock);
+            const stockVal = Number(product.stock);
+            const minVal = Number(product.minimumStock);
+            const low = stockVal <= minVal;
+            const ratio = minVal > 0 ? Math.min(100, Math.round((stockVal / (minVal * 2)) * 100)) : stockVal > 0 ? 100 : 0;
             return (
-              <article key={product.id} className={`rounded-lg border border-olive/10 bg-paper-2 p-5 ${product.active ? "" : "opacity-65"}`}>
-                <div className="flex justify-between gap-3">
-                  <div>
-                    <h2 className="font-semibold text-ink">{product.name}</h2>
-                    <p className="mt-1 text-sm text-ink/60">{product.brand || product.category || "Producto"}</p>
+              <article key={product.id} className={`flex flex-col justify-between rounded-xl border border-rule/70 bg-surface p-5 shadow-sm transition-shadow hover:shadow-md ${product.active ? "" : "opacity-65"}`}>
+                <div>
+                  <div className="flex justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="truncate font-semibold text-ink">{product.name}</h2>
+                      <p className="mt-1 text-xs text-muted">{product.brand || product.category || "Producto"}</p>
+                    </div>
+                    <span className={product.active ? (low ? "h-fit shrink-0 rounded-full bg-warning-container px-2.5 py-0.5 text-xs font-semibold text-on-warning-container" : "h-fit shrink-0 rounded-full bg-success-container px-2.5 py-0.5 text-xs font-semibold text-success") : "h-fit shrink-0 rounded-full bg-paper-3 px-2.5 py-0.5 text-xs font-semibold text-muted"}>
+                      {!product.active ? "Inactivo" : low ? "Stock bajo" : "Disponible"}
+                    </span>
                   </div>
-                  <span className={product.active ? (low ? "h-fit rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" : "h-fit rounded bg-olive/10 px-2 py-1 text-xs text-olive") : "h-fit rounded bg-ink/10 px-2 py-1 text-xs text-ink/60"}>
-                    {!product.active ? "Inactivo" : low ? "Stock bajo" : "Disponible"}
-                  </span>
+                  <div className="mt-4">
+                    <div className="flex justify-between text-xs tabular-nums text-muted">
+                      <span>Stock: <strong className="text-ink">{product.stock} {product.unit}</strong></span>
+                      <span>Mín: {product.minimumStock}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-paper-3">
+                      <div className={`h-full rounded-full transition-all ${low ? "bg-sand" : "bg-success"}`} style={{ width: `${ratio}%` }} />
+                    </div>
+                  </div>
                 </div>
-                <p className="mt-4 text-sm text-ink/70">Stock: <strong>{product.stock} {product.unit}</strong>; mínimo: {product.minimumStock} {product.unit}</p>
-                <p className="mt-1 text-sm text-ink/70">Venta: <strong>{product.salePrice} €</strong>; IVA {product.taxPercentage ?? "—"}%</p>
-                {isAdmin && (
-                  <div className="mt-4 flex gap-2">
-                    <label className="flex min-h-10 items-center gap-2 rounded px-2 text-sm text-ink/70">
-                      <input
-                        type="checkbox"
-                        checked={product.active}
-                        disabled={togglingProductId === product.id}
-                        onChange={() => void toggleProduct(product)}
-                        aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`}
-                        className="h-4 w-4 accent-olive"
-                      />
-                      {product.active ? "Activo" : "Inactivo"}
-                    </label>
-                    <button type="button" onClick={() => { setEditing(product); setFormOpen(true); setError(""); }} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive">Editar</button>
-                    {product.active && <button type="button" onClick={() => setStockProduct(product)} className="min-h-10 rounded bg-olive px-3 text-sm text-accent-ink">Ajustar stock</button>}
+                <div className="mt-4 border-t border-rule/40 pt-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-lg font-semibold tabular-nums text-olive">{product.salePrice} €</p>
+                    <span className="text-xs tabular-nums text-muted">IVA {product.taxPercentage ?? "—"}%</span>
                   </div>
-                )}
+                  {isAdmin && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
+                        <input
+                          type="checkbox"
+                          checked={product.active}
+                          disabled={togglingProductId === product.id}
+                          onChange={() => void toggleProduct(product)}
+                          aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`}
+                          className="h-4 w-4 accent-olive"
+                        />
+                        {product.active ? "Activo" : "Inactivo"}
+                      </label>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => { setEditing(product); setFormOpen(true); setError(""); }} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2">Editar</button>
+                        {product.active && <button type="button" onClick={() => setStockProduct(product)} className="min-h-9 rounded-full bg-olive px-3 text-xs font-semibold text-accent-ink shadow-sm hover:bg-olive/90">Stock</button>}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </article>
             );
           })}
-          {products.length === 0 && <p className="rounded-lg border border-olive/10 bg-paper-2 p-8 text-sm text-ink/60 sm:col-span-2 lg:col-span-3">No hay productos activos en el catálogo.</p>}
+          {products.length === 0 && <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">No hay productos activos en el catálogo.</p>}
         </div>
       </div>
 
       {formOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
-          <form onSubmit={saveProduct} className="my-auto grid max-h-[92vh] w-full max-w-xl gap-3 overflow-y-auto rounded-lg bg-paper-2 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/30 p-4 backdrop-blur-[2px]">
+          <form onSubmit={saveProduct} className="my-auto grid max-h-[92vh] w-full max-w-xl gap-3 overflow-y-auto rounded-xl border border-rule bg-surface p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-ink">{editing ? "Editar producto" : "Nuevo producto"}</h2>
             <Input name="name" label="Nombre *" required defaultValue={editing?.name ?? ""} />
             <Input name="brand" label="Marca" defaultValue={editing?.brand ?? ""} />

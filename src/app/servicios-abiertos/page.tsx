@@ -253,13 +253,13 @@ export default function OpenOperationsPage() {
           <h1 className="text-2xl font-semibold text-ink">Servicios abiertos</h1>
           <p className="mt-1 text-sm text-muted">Trabajo en curso y operaciones por cobrar</p>
         </div>
-        {error && <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mt-4 rounded-md bg-olive/10 p-3 text-sm text-olive">{notice}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl border border-red-300/80 bg-error-container p-3 text-sm text-ink">{error}</p>}
+        {notice && <p role="status" className="mt-4 rounded-xl border border-success/30 bg-success-container p-3 text-sm text-ink">{notice}</p>}
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-[300px_1fr]">
+        <div className="mt-6 grid gap-5 lg:grid-cols-[310px_1fr]">
           <aside className="space-y-4">
-            <form onSubmit={createOperation} className="rounded-lg border border-olive/10 bg-paper-2 p-4">
-              <h2 className="font-semibold text-ink">Abrir un servicio</h2>
+            <form onSubmit={createOperation} className="rounded-xl border border-rule/70 bg-surface p-4 shadow-sm">
+              <h2 className="text-sm font-semibold text-ink">Abrir un servicio</h2>
               <input
                 id="new-operation-client"
                 value={query}
@@ -271,12 +271,12 @@ export default function OpenOperationsPage() {
                 onFocus={() => setClientSearchOpen(true)}
                 placeholder="Buscar cliente"
                 aria-label="Buscar cliente"
-                className="mt-3 min-h-11 w-full rounded border border-olive/20 px-3 text-sm"
+                className="mt-3 min-h-11 w-full rounded-md border border-rule px-3 text-sm"
               />
               {clientSearchOpen && (
-                <div className="mt-2 max-h-52 overflow-y-auto rounded border border-olive/20 bg-paper-2">
+                <div className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-rule/70 bg-surface shadow-sm">
                   {clients.length === 0 ? (
-                    <p className="px-3 py-3 text-sm text-ink/55">Sin coincidencias.</p>
+                    <p className="px-3 py-3 text-sm text-muted">Sin coincidencias.</p>
                   ) : (
                     clients.slice(0, 20).map((client) => (
                       <button
@@ -287,66 +287,75 @@ export default function OpenOperationsPage() {
                           setQuery(`${client.firstName} ${client.lastName ?? ""}`.trim());
                           setClientSearchOpen(false);
                         }}
-                        className="w-full border-b border-olive/10 px-3 py-2 text-left text-sm last:border-0 hover:bg-cream"
+                        className="w-full border-b border-rule/40 px-3 py-2 text-left text-sm last:border-0 hover:bg-paper-2"
                       >
                         <strong className="block text-ink">{client.firstName} {client.lastName ?? ""}</strong>
                         {(client.phone || client.email) && (
-                          <span className="block truncate text-xs text-ink/55">{[client.phone, client.email].filter(Boolean).join(" / ")}</span>
+                          <span className="block truncate text-xs text-muted">{[client.phone, client.email].filter(Boolean).join(" / ")}</span>
                         )}
                       </button>
                     ))
                   )}
                 </div>
               )}
-              <button type="submit" disabled={busy || !clientId} className="mt-3 min-h-11 w-full rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-50">
+              <button type="submit" disabled={busy || !clientId} className="mt-3 min-h-11 w-full rounded-full bg-olive px-4 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90 disabled:opacity-50">
                 Abrir operación
               </button>
             </form>
 
-            <section className="overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
-              <h2 className="border-b border-olive/10 px-4 py-3 text-sm font-semibold">En curso ({operations.length})</h2>
-              <ul className="max-h-[55vh] divide-y divide-olive/10 overflow-y-auto">
-                {operations.map((operation) => (
-                  <li key={operation.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(operation.id)}
-                      className={`w-full px-4 py-3 text-left ${selectedId === operation.id ? "bg-cream" : "hover:bg-cream/60"}`}
-                    >
-                      <span className="block font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
-                      <span className="mt-1 block text-xs text-ink/55">
-                        {operation.status === "ABIERTA" ? "Abierto" : "Pendiente de cobro"}, {operation.lines.length} líneas
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {operations.length === 0 && <li className="px-4 py-5 text-sm text-ink/55">No hay servicios abiertos.</li>}
+            <section className="overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
+              <h2 className="border-b border-rule/50 bg-paper-2/60 px-4 py-3 text-sm font-semibold text-ink">En curso ({operations.length})</h2>
+              <ul className="max-h-[55vh] divide-y divide-rule/40 overflow-y-auto">
+                {operations.map((operation) => {
+                  const isSelected = selectedId === operation.id;
+                  const isPending = operation.status === "PENDIENTE_COBRO";
+                  return (
+                    <li key={operation.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(operation.id)}
+                        className={`w-full border-l-4 px-4 py-3 text-left transition-colors ${isSelected ? "border-olive bg-olive/[0.05]" : "border-transparent hover:bg-paper-2/50"}`}
+                      >
+                        <span className="block font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
+                        <span className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+                          <span className={`rounded-full px-2 py-0.5 font-semibold ${isPending ? "bg-warning-container text-on-warning-container" : "bg-success-container text-success"}`}>
+                            {isPending ? "Pendiente de cobro" : "Abierto"}
+                          </span>
+                          <span className="tabular-nums">{operation.lines.length} líneas</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {operations.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No hay servicios abiertos.</li>}
               </ul>
             </section>
           </aside>
 
-          <section className="min-w-0 rounded-lg border border-olive/10 bg-paper-2">
+          <section className="min-w-0 overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
             {!selected ? (
               <div className="grid min-h-64 place-items-center px-6 text-center">
-                <p className="text-sm text-ink/60">Abre una operación o selecciona una de la lista.</p>
+                <p className="text-sm text-muted">Abre una operación o selecciona una de la lista.</p>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-olive/10 px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/50 bg-paper-2/40 px-5 py-4">
                   <div>
                     <h2 className="font-semibold text-ink">{selected.clientName} {selected.clientLastName ?? ""}</h2>
-                    <p className="mt-1 text-xs text-ink/55">{selected.status === "ABIERTA" ? "En curso" : "Pendiente de cobro"}</p>
+                    <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${selected.status === "ABIERTA" ? "bg-success-container text-success" : "bg-warning-container text-on-warning-container"}`}>
+                      {selected.status === "ABIERTA" ? "En curso" : "Pendiente de cobro"}
+                    </span>
                   </div>
-                  <strong className="text-xl text-olive">{totals ? formatEuroCents(totals.totalCents) : "0,00 €"}</strong>
+                  <strong className="text-2xl font-semibold tabular-nums text-olive">{totals ? formatEuroCents(totals.totalCents) : "0,00 €"}</strong>
                 </div>
 
                 {selected.status === "ABIERTA" && (
-                  <form onSubmit={addLine} className="grid gap-2 border-b border-olive/10 bg-cream/50 p-4 sm:grid-cols-[130px_1fr_100px_auto]">
-                    <select value={itemType} onChange={(event) => { setItemType(event.target.value as "SERVICIO" | "PRODUCTO"); setItemId(""); }} className="min-h-11 rounded border border-olive/20 bg-paper-2 px-2 text-sm">
+                  <form onSubmit={addLine} className="grid gap-2 border-b border-rule/50 bg-paper-2/60 p-4 sm:grid-cols-[135px_1fr_92px_auto]">
+                    <select value={itemType} onChange={(event) => { setItemType(event.target.value as "SERVICIO" | "PRODUCTO"); setItemId(""); }} className="min-h-11 rounded-md border border-rule px-2 text-sm">
                       <option value="SERVICIO">Servicio</option>
                       <option value="PRODUCTO">Producto vendido</option>
                     </select>
-                    <select value={itemId} onChange={(event) => setItemId(event.target.value)} required className="min-h-11 rounded border border-olive/20 bg-paper-2 px-2 text-sm">
+                    <select value={itemId} onChange={(event) => setItemId(event.target.value)} required className="min-h-11 rounded-md border border-rule px-2 text-sm">
                       <option value="">Selecciona {itemType === "SERVICIO" ? "un servicio" : "un producto"}</option>
                       {itemList.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
@@ -355,18 +364,18 @@ export default function OpenOperationsPage() {
                       inputMode="decimal"
                       value={quantities[selected.id] ?? "1"}
                       onChange={(event) => setQuantities((current) => ({ ...current, [selected.id]: event.target.value }))}
-                      className="min-h-11 rounded border border-olive/20 bg-paper-2 px-3 text-sm"
+                      className="min-h-11 rounded-md border border-rule px-3 text-sm tabular-nums"
                     />
-                    <button type="submit" disabled={busy || !itemId} className="min-h-11 rounded bg-olive px-4 text-sm font-semibold text-accent-ink disabled:opacity-50">Añadir</button>
+                    <button type="submit" disabled={busy || !itemId} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90 disabled:opacity-50">Añadir</button>
                   </form>
                 )}
 
-                <ul className="divide-y divide-olive/10">
+                <ul className="divide-y divide-rule/40">
                   {selected.lines.map((line) => (
-                    <li key={line.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+                    <li key={line.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-paper-2/40">
                       <div>
                         <p className="font-medium text-ink">{line.description}</p>
-                        <p className="mt-1 text-sm text-ink/55">{line.quantity} × {line.unitPrice} € (IVA incluido, {line.taxPercentage}%)</p>
+                        <p className="mt-1 text-sm tabular-nums text-muted">{line.quantity} × {line.unitPrice} € (IVA incluido, {line.taxPercentage}%)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {selected.status === "ABIERTA" && (
@@ -376,31 +385,31 @@ export default function OpenOperationsPage() {
                               inputMode="decimal"
                               value={lineQuantities[line.id] ?? line.quantity}
                               onChange={(event) => setLineQuantities((current) => ({ ...current, [line.id]: event.target.value }))}
-                              className="min-h-10 w-20 rounded border border-olive/20 px-2 text-sm"
+                              className="min-h-10 w-20 rounded-md border border-rule px-2 text-sm tabular-nums"
                             />
-                            <button type="button" disabled={busy} onClick={() => void changeLine(line, "PATCH")} className="min-h-10 rounded border border-olive/20 px-2 text-xs text-olive">Guardar</button>
-                            <button type="button" disabled={busy} onClick={() => void changeLine(line, "DELETE")} className="min-h-10 rounded px-2 text-xs text-red-700">Quitar</button>
+                            <button type="button" disabled={busy} onClick={() => void changeLine(line, "PATCH")} className="min-h-10 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive hover:bg-paper-2">Guardar</button>
+                            <button type="button" disabled={busy} onClick={() => void changeLine(line, "DELETE")} className="min-h-10 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-error-container/50">Quitar</button>
                           </>
                         )}
-                        <strong className="whitespace-nowrap text-ink">{formatEuroCents(calculateInclusiveTotals([line]).totalCents)}</strong>
+                        <strong className="whitespace-nowrap tabular-nums text-ink">{formatEuroCents(calculateInclusiveTotals([line]).totalCents)}</strong>
                       </div>
                     </li>
                   ))}
-                  {selected.lines.length === 0 && <li className="px-5 py-8 text-center text-sm text-ink/55">Añade servicios para empezar a acumular el importe.</li>}
+                  {selected.lines.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">Añade servicios para empezar a acumular el importe.</li>}
                 </ul>
 
                 {selected.status === "ABIERTA" && (
-                  <div className="flex flex-wrap justify-between gap-3 border-t border-olive/10 p-4">
-                    <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar operación</button>
-                    <button type="button" disabled={busy || !selected.lines.length} onClick={() => void finishOperation()} className="min-h-11 rounded bg-olive px-5 font-semibold text-accent-ink disabled:opacity-50">Finalizar servicio</button>
+                  <div className="flex flex-wrap justify-between gap-3 border-t border-rule/50 bg-paper-2/40 p-4">
+                    <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded-full px-4 text-sm font-medium text-red-700 hover:bg-error-container/50">Cancelar operación</button>
+                    <button type="button" disabled={busy || !selected.lines.length} onClick={() => void finishOperation()} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90 disabled:opacity-50">Finalizar servicio</button>
                   </div>
                 )}
                 {selected.status === "PENDIENTE_COBRO" && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-olive/10 p-4">
-                    <p className="text-sm text-amber-800">Se registrará el pago; la factura/ticket fiscal aún no está habilitado.</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule/50 bg-warning-container/40 p-4">
+                    <p className="text-sm text-on-warning-container">Se registrará el pago; la factura/ticket fiscal aún no está habilitado.</p>
                     <div className="flex gap-2">
-                      <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded px-4 text-sm text-red-700">Cancelar</button>
-                      <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded bg-olive px-5 font-semibold text-accent-ink">Cobrar</button>
+                      <button type="button" disabled={busy} onClick={() => void cancelOperation()} className="min-h-11 rounded-full px-4 text-sm font-medium text-red-700 hover:bg-error-container/50">Cancelar</button>
+                      <button type="button" onClick={() => setPaymentOpen(true)} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">Cobrar</button>
                     </div>
                   </div>
                 )}
@@ -411,22 +420,22 @@ export default function OpenOperationsPage() {
       </div>
 
       {paymentOpen && selected && totals && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4">
-          <form onSubmit={pay} className="grid w-full max-w-md gap-4 rounded-lg bg-paper-2 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/30 p-4 backdrop-blur-[2px]">
+          <form onSubmit={pay} className="grid w-full max-w-md gap-4 rounded-xl border border-rule bg-surface p-6 shadow-xl">
             <div>
               <h2 className="text-xl font-semibold text-ink">Registrar cobro</h2>
-              <p className="mt-1 text-sm text-ink/60">Total: {formatEuroCents(totals.totalCents)}</p>
+              <p className="mt-1 text-sm font-semibold tabular-nums text-olive">Total: {formatEuroCents(totals.totalCents)}</p>
             </div>
             {paymentMethods.map(({ method, label }) => (
-              <label key={method} className="text-sm">{label} (€)
-                <input name={method} inputMode="decimal" placeholder="0,00" className="mt-1 block min-h-11 w-full rounded border border-olive/20 px-3" />
+              <label key={method} className="text-sm font-medium text-ink">{label} (€)
+                <input name={method} inputMode="decimal" placeholder="0,00" className="mt-1.5 block min-h-11 w-full rounded-md border border-rule px-3 tabular-nums" />
               </label>
             ))}
-            <p className="text-xs text-amber-800">Si el efectivo supera el saldo pendiente, el cambio se calculará automáticamente. No se emitirá documento fiscal.</p>
+            <p className="text-xs text-on-warning-container">Si el efectivo supera el saldo pendiente, el cambio se calculará automáticamente. No se emitirá documento fiscal.</p>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setPaymentOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
-              <button type="submit" disabled={busy} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink">{busy ? "Procesando…" : "Confirmar cobro"}</button>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setPaymentOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2">Cancelar</button>
+              <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm hover:bg-olive/90">{busy ? "Procesando…" : "Confirmar cobro"}</button>
             </div>
           </form>
         </div>

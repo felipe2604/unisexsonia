@@ -186,52 +186,59 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={startCreate}
-            className="flex min-h-11 items-center gap-2 rounded-md bg-olive px-4 font-semibold text-accent-ink hover:bg-olive/90"
+            className="flex min-h-11 items-center gap-2 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90"
           >
             <UserRoundPlus className="h-4 w-4" aria-hidden="true" />
             Nuevo cliente
           </button>
         </div>
 
-        <div className="mt-6 flex min-h-11 items-center gap-2 rounded-md border border-olive/15 bg-paper-2 px-3">
-          <Search className="h-4 w-4 text-olive/60" aria-hidden="true" />
+        <div className="mt-6 flex min-h-11 items-center gap-2 rounded-full border border-rule/80 bg-surface px-4 shadow-sm">
+          <Search className="h-4 w-4 text-muted" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Buscar clientes por nombre, teléfono o correo"
             placeholder="Buscar por nombre, teléfono o correo"
-            className="min-h-11 w-full bg-transparent text-sm outline-none"
+            className="min-h-11 w-full border-0 bg-transparent text-sm outline-none focus:outline-none"
           />
         </div>
 
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
-        <section className="mt-4 overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
-          <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-olive/10 bg-cream/70 px-5 py-3 text-xs font-semibold text-muted sm:grid">
+        <section className="mt-4 overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
+          <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-rule/50 bg-paper-2/60 px-5 py-3 text-xs font-semibold text-muted sm:grid">
             <span>Cliente</span><span>Teléfono</span><span>Correo</span><span>Acciones</span>
           </div>
           {loading ? (
-            <p className="px-5 py-8 text-sm text-ink/60" role="status">Cargando clientes…</p>
+            <p className="px-5 py-8 text-sm text-muted" role="status">Cargando clientes…</p>
           ) : clients.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="font-medium text-ink">No hay clientes que mostrar</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-muted">
                 {query ? "Prueba con otro término de búsqueda." : "Añade un cliente para empezar."}
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-olive/10">
-              {clients.map((client) => (
-                <li key={client.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[1.4fr_1fr_1.2fr_auto] sm:items-center sm:gap-4">
-                  <div>
-                    <p className="font-medium text-ink">{client.firstName} {client.lastName}</p>
-                    {client.isGeneric && <span className="text-xs text-ink/50">Cliente genérico</span>}
+            <ul className="divide-y divide-rule/40">
+              {clients.map((client) => {
+                const initials = `${client.firstName?.[0] ?? ""}${client.lastName?.[0] ?? ""}`.toUpperCase() || "C";
+                return (
+                <li key={client.id} className="grid gap-3 px-5 py-4 transition-colors hover:bg-paper-2/40 sm:grid-cols-[1.4fr_1fr_1.2fr_auto] sm:items-center sm:gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold ${client.isGeneric ? "bg-sand/20 text-on-warning-container" : "bg-paper-3 text-olive"}`} aria-hidden="true">
+                      {initials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{client.firstName} {client.lastName}</p>
+                      {client.isGeneric && <span className="text-xs text-muted">Cliente genérico</span>}
+                    </div>
                   </div>
-                  <p className="text-sm text-ink/70">{client.phone || "Sin teléfono"}</p>
-                  <p className="truncate text-sm text-ink/70">{client.email || "Sin correo"}</p>
+                  <p className="text-sm tabular-nums text-muted">{client.phone || "Sin teléfono"}</p>
+                  <p className="truncate text-sm text-muted">{client.email || "Sin correo"}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     {!client.isGeneric && (
-                      <label className="flex min-h-10 items-center gap-2 rounded px-2 text-xs text-ink/70">
+                      <label className="flex min-h-9 items-center gap-2 rounded px-2 text-xs text-muted">
                         <input
                           type="checkbox"
                           checked={client.active}
@@ -243,52 +250,61 @@ export default function ClientsPage() {
                         {client.active ? "Activo" : "Inactivo"}
                       </label>
                     )}
-                    <button type="button" onClick={() => void openHistory(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
+                    <button type="button" onClick={() => void openHistory(client)} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2">
                       Historial
                     </button>
-                    <button type="button" onClick={() => startEdit(client)} className="min-h-10 rounded border border-olive/20 px-3 text-sm text-olive hover:bg-cream">
+                    <button type="button" onClick={() => startEdit(client)} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2">
                       Editar
                     </button>
                   </div>
                 </li>
-              ))}
+              );})}
             </ul>
           )}
         </section>
       </div>
 
       {historyOpen && history && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4">
-          <section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-paper-2 p-5 shadow-xl sm:p-7">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/30 p-4 backdrop-blur-[2px]">
+          <section role="dialog" aria-modal="true" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-rule bg-surface p-5 shadow-xl sm:p-7">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-ink">
                 Historial de {history.client.firstName} {history.client.lastName ?? ""}
               </h2>
-              <button type="button" onClick={() => setHistoryOpen(false)} aria-label="Cerrar historial" className="rounded p-2 hover:bg-cream">
-                <X className="h-5 w-5" />
+              <button type="button" onClick={() => setHistoryOpen(false)} aria-label="Cerrar historial" className="grid h-9 w-9 place-items-center rounded-full bg-paper-2 text-muted hover:bg-paper-3">
+                <X className="h-4 w-4" />
               </button>
             </div>
             {history.operations.length === 0 ? (
-              <p className="mt-5 text-sm text-ink/55">Este cliente todavía no tiene operaciones.</p>
+              <p className="mt-5 text-sm text-muted">Este cliente todavía no tiene operaciones.</p>
             ) : (
-              <ul className="mt-5 divide-y divide-olive/10">
-                {history.operations.map((operation) => (
+              <ul className="mt-5 divide-y divide-rule/40">
+                {history.operations.map((operation) => {
+                  const badge =
+                    operation.status === "COBRADA"
+                      ? ["Cobrada", "bg-success-container text-success"]
+                      : operation.status === "PENDIENTE_COBRO"
+                        ? ["Pendiente de cobro", "bg-warning-container text-on-warning-container"]
+                        : operation.status === "CANCELADA"
+                          ? ["Cancelada", "bg-error-container text-red-800"]
+                          : ["Abierta", "bg-paper-3 text-ink"];
+                  return (
                   <li key={operation.id} className="py-4">
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <strong className="text-sm">{operation.status}</strong>
-                      <span className="text-xs text-ink/55">{new Date(operation.openedAt).toLocaleString("es-ES")}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge[1]}`}>{badge[0]}</span>
+                      <span className="text-xs tabular-nums text-muted">{new Date(operation.openedAt).toLocaleString("es-ES")}</span>
                     </div>
                     {operation.lines.length > 0 ? (
-                      <ul className="mt-2 space-y-1 text-sm text-ink/70">
+                      <ul className="mt-2 space-y-1 text-sm tabular-nums text-muted">
                         {operation.lines.map((line) => (
                           <li key={line.description}>{line.description}, {line.quantity} × {line.unitPrice} €</li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-2 text-sm text-ink/55">Sin conceptos registrados.</p>
+                      <p className="mt-2 text-sm text-muted">Sin conceptos registrados.</p>
                     )}
                   </li>
-                ))}
+                );})}
               </ul>
             )}
           </section>
@@ -296,11 +312,11 @@ export default function ClientsPage() {
       )}
 
       {editorOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-paper-2 p-5 shadow-xl sm:p-7">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/30 p-4 backdrop-blur-[2px]" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-rule bg-surface p-5 shadow-xl sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <h2 id="client-editor-title" className="text-xl font-semibold text-ink">{editing ? "Editar cliente" : "Nuevo cliente"}</h2>
-              <button type="button" onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="rounded p-2 hover:bg-cream"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="grid h-9 w-9 place-items-center rounded-full bg-paper-2 text-muted hover:bg-paper-3"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={saveClient} className="grid gap-4 sm:grid-cols-2">
               <Field label="Nombre *" name="firstName" required defaultValue={formValues.firstName} />
@@ -311,7 +327,7 @@ export default function ClientsPage() {
               <Field label="Dirección fiscal" name="billingAddress" defaultValue={formValues.billingAddress ?? ""} />
               <label className="text-sm font-medium text-ink sm:col-span-2">
                 Observaciones
-                <textarea name="notes" rows={3} defaultValue={formValues.notes ?? ""} maxLength={2000} className="mt-1.5 w-full rounded-md border border-olive/20 px-3 py-2 outline-none focus:border-olive" />
+                <textarea name="notes" rows={3} defaultValue={formValues.notes ?? ""} maxLength={2000} className="mt-1.5 w-full rounded-md border border-rule px-3 py-2 outline-none focus:border-olive" />
               </label>
               {editing && (
                 <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
@@ -320,9 +336,9 @@ export default function ClientsPage() {
                 </label>
               )}
               {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
-              <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
-                <button type="button" onClick={() => setEditorOpen(false)} className="min-h-11 rounded-md border border-olive/20 px-4 text-sm font-medium">Cancelar</button>
-                <button type="submit" disabled={saving} className="min-h-11 rounded-md bg-olive px-4 text-sm font-semibold text-accent-ink disabled:opacity-60">
+              <div className="flex justify-end gap-2 border-t border-rule/50 pt-4 sm:col-span-2">
+                <button type="button" onClick={() => setEditorOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2">Cancelar</button>
+                <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm hover:bg-olive/90 disabled:opacity-60">
                   {saving ? "Guardando…" : "Guardar cliente"}
                 </button>
               </div>

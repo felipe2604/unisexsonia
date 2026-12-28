@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { addToast, dismissToast, type Toast } from "@/lib/toasts";
 
 type ToastApi = { success: (message: string) => void; error: (message: string) => void };
@@ -14,10 +15,29 @@ function ToastMessage({ toast, dismiss }: { toast: Toast; dismiss: (toast: Toast
     return () => window.clearTimeout(timer);
   }, [dismiss, toast]);
 
+  const isSuccess = toast.type === "success";
   return (
-    <div className={`pointer-events-auto flex items-start gap-3 rounded-lg border p-4 shadow-lg ${toast.type === "success" ? "border-green-300 bg-green-50 text-green-950" : "border-red-300 bg-red-50 text-red-950"}`}>
-      <p className="min-w-0 flex-1 break-words text-sm">{toast.message}</p>
-      <button type="button" onClick={() => dismiss(toast)} aria-label="Cerrar notificación" className="rounded px-1 text-lg leading-none">×</button>
+    <div
+      className={`animate-toast-in pointer-events-auto flex items-start gap-3 rounded-xl border p-4 shadow-lg backdrop-blur-sm ${
+        isSuccess
+          ? "border-success/30 bg-success-container text-ink"
+          : "border-red-300/80 bg-error-container text-ink"
+      }`}
+    >
+      {isSuccess ? (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+      ) : (
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+      )}
+      <p className="min-w-0 flex-1 break-words text-sm font-medium leading-snug">{toast.message}</p>
+      <button
+        type="button"
+        onClick={() => dismiss(toast)}
+        aria-label="Cerrar notificación"
+        className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/10 hover:text-ink"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

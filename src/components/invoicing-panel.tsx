@@ -60,14 +60,17 @@ export function InvoicingPanel() {
     await load();
   }
 
+  const statusLabel = (status: string) =>
+    status === "COBRADA" ? "Cobrada" : status === "PENDIENTE_COBRO" ? "Pendiente de cobro" : status;
+
   return (
     <div className="mt-6">
-      <section className="rounded-lg border border-amber-300 bg-amber-50 p-5 text-amber-950">
+      <section className="rounded-xl border border-warning/30 bg-warning-container p-5 text-on-warning-container shadow-sm">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <div>
             <h2 className="font-semibold">Emisión fiscal real pendiente de validación</h2>
-            <p className="mt-2 text-sm leading-6">
+            <p className="mt-1.5 text-sm leading-6">
               Esta pantalla genera documentos internos numerados con PDF y ticket imprimible.
               Los documentos están marcados como NO FISCAL y no acreditan cumplimiento VERI*FACTU.
             </p>
@@ -75,64 +78,68 @@ export function InvoicingPanel() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-lg border border-olive/15 bg-paper-2 p-5">
+      <section className="mt-6 rounded-xl border border-rule/70 bg-surface p-5 shadow-sm">
         <h2 className="font-semibold text-ink">Crear documento de prueba</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-medium text-ink/70">
+          <label className="text-sm font-medium text-ink">
             Operación
-            <select className="mt-1 w-full rounded-md border px-3 py-2" value={operationId} onChange={(event) => setOperationId(event.target.value)}>
+            <select className="mt-1.5 min-h-11 w-full rounded-md border border-rule px-3" value={operationId} onChange={(event) => setOperationId(event.target.value)}>
               <option value="">Selecciona una operación</option>
               {operations.filter((operation) => operation.status === "COBRADA" || operation.status === "PENDIENTE_COBRO").map((operation) => (
-                <option key={operation.id} value={operation.id}>{[operation.clientName, operation.clientLastName].filter(Boolean).join(" ")} - {operation.status}</option>
+                <option key={operation.id} value={operation.id}>{[operation.clientName, operation.clientLastName].filter(Boolean).join(" ")} — {statusLabel(operation.status)}</option>
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium text-ink/70">
+          <label className="text-sm font-medium text-ink">
             Tipo
-            <select className="mt-1 w-full rounded-md border px-3 py-2" value={documentType} onChange={(event) => setDocumentType(event.target.value as typeof documentType)}>
+            <select className="mt-1.5 min-h-11 w-full rounded-md border border-rule px-3" value={documentType} onChange={(event) => setDocumentType(event.target.value as typeof documentType)}>
               <option value="COMPLETA">Factura completa</option>
               <option value="SIMPLIFICADA">Factura simplificada</option>
               <option value="RECTIFICATIVA">Factura rectificativa</option>
             </select>
           </label>
           {documentType === "RECTIFICATIVA" && (
-            <label className="text-sm font-medium text-ink/70 md:col-span-2">
+            <label className="text-sm font-medium text-ink md:col-span-2">
               Documento corregido
-              <select className="mt-1 w-full rounded-md border px-3 py-2" value={correctedInvoiceId} onChange={(event) => setCorrectedInvoiceId(event.target.value)}>
+              <select className="mt-1.5 min-h-11 w-full rounded-md border border-rule px-3" value={correctedInvoiceId} onChange={(event) => setCorrectedInvoiceId(event.target.value)}>
                 <option value="">Selecciona una factura</option>
                 {documents.filter((document) => document.documentType !== "RECTIFICATIVA").map((document) => (
-                  <option key={document.id} value={document.id}>{document.seriesName}-{document.number}</option>
+                  <option key={document.id} value={document.id}>{document.seriesName}-{String(document.number).padStart(5, "0")}</option>
                 ))}
               </select>
             </label>
           )}
         </div>
-        <button type="button" className="mt-4 rounded-md bg-olive px-4 py-2 text-sm font-semibold text-accent-ink" onClick={() => void createDocument()}>
+        <button type="button" className="mt-4 min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90" onClick={() => void createDocument()}>
           Crear documento interno
         </button>
-        {notice && <p className="mt-3 text-sm text-olive">{notice}</p>}
+        {notice && <p className="mt-3 text-sm font-medium text-olive">{notice}</p>}
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-lg border border-olive/15 bg-paper-2">
+      <section className="mt-6 overflow-x-auto rounded-xl border border-rule/70 bg-surface shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-cream/70 text-ink/60">
-            <tr><th className="px-4 py-3">Documento</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Acciones</th></tr>
+          <thead className="border-b border-rule/50 bg-paper-2/60 text-xs font-semibold text-muted">
+            <tr><th className="px-4 py-3">Documento</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3 text-right">Total</th><th className="px-4 py-3">Acciones</th></tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-rule/40">
             {documents.map((document) => (
-              <tr key={document.id} className="border-t border-olive/10">
-                <td className="px-4 py-3">{document.seriesName}-{String(document.number).padStart(5, "0")}</td>
-                <td className="px-4 py-3">{document.documentType === "COMPLETA" ? "Completa" : document.documentType === "SIMPLIFICADA" ? "Simplificada" : "Rectificativa"}</td>
-                <td className="px-4 py-3">{String(document.totalsSnapshot.total ?? "")}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-3">
-                    <a className="inline-flex items-center gap-1 text-olive" href={`/api/documents/${document.id}/pdf`} target="_blank" rel="noreferrer"><Download className="h-4 w-4" />PDF</a>
-                    <a className="inline-flex items-center gap-1 text-olive" href={`/api/documents/${document.id}/ticket`} target="_blank" rel="noreferrer"><Printer className="h-4 w-4" />Ticket</a>
+              <tr key={document.id} className="transition-colors hover:bg-paper-2/40">
+                <td className="px-4 py-3.5 font-medium tabular-nums text-ink">{document.seriesName}-{String(document.number).padStart(5, "0")}</td>
+                <td className="px-4 py-3.5">
+                  <span className="rounded-full bg-paper-3 px-2.5 py-0.5 text-xs font-semibold text-ink">
+                    {document.documentType === "COMPLETA" ? "Completa" : document.documentType === "SIMPLIFICADA" ? "Simplificada" : "Rectificativa"}
+                  </span>
+                </td>
+                <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-olive">{String(document.totalsSnapshot.total ?? "")}</td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap gap-2">
+                    <a className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2" href={`/api/documents/${document.id}/pdf`} target="_blank" rel="noreferrer"><Download className="h-3.5 w-3.5" aria-hidden="true" />PDF</a>
+                    <a className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2" href={`/api/documents/${document.id}/ticket`} target="_blank" rel="noreferrer"><Printer className="h-3.5 w-3.5" aria-hidden="true" />Ticket</a>
                   </div>
                 </td>
               </tr>
             ))}
-            {documents.length === 0 && <tr><td className="px-4 py-6 text-ink/50" colSpan={4}>Todavía no hay documentos de prueba.</td></tr>}
+            {documents.length === 0 && <tr><td className="px-4 py-8 text-center text-muted" colSpan={4}>Todavía no hay documentos de prueba.</td></tr>}
           </tbody>
         </table>
       </section>
