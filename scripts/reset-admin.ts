@@ -15,8 +15,13 @@ async function resetAdmin() {
   const passwordHash = await bcrypt.hash(password, 12);
   const updated = await db
     .update(users)
-    .set({ name, passwordHash, updatedAt: new Date() })
-    .where(sql`${users.email} = ${email} and ${users.role} = 'ADMINISTRADOR'`)
+    .set({
+      name,
+      passwordHash,
+      sessionVersion: sql`${users.sessionVersion} + 1`,
+      updatedAt: new Date(),
+    })
+    .where(sql`lower(${users.email}) = ${email} and ${users.role} = 'ADMINISTRADOR'`)
     .returning({ id: users.id });
 
   if (updated.length !== 1) {

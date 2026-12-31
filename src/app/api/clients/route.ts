@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { auditLog, clients } from "@/lib/db/schema";
 import { AuthenticationError, requireUser } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { clientInputSchema } from "@/lib/validation/client";
 
 async function authenticatedUser() {
@@ -12,11 +13,6 @@ async function authenticatedUser() {
     if (error instanceof AuthenticationError) return null;
     throw error;
   }
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }
 
 export async function GET(request: NextRequest) {
@@ -65,7 +61,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await authenticatedUser();
   if (!user) return NextResponse.json({ error: "Inicia sesión para crear clientes." }, { status: 401 });
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
 
   let body: unknown;
   try {

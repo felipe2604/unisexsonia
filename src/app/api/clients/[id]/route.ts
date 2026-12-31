@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthenticationError, requireUser } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, clients } from "@/lib/db/schema";
 import { clientInputSchema } from "@/lib/validation/client";
@@ -14,11 +15,6 @@ async function authenticatedUser() {
   }
 }
 
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
-}
-
 function validId(id: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
@@ -29,7 +25,7 @@ export async function PATCH(
 ) {
   const user = await authenticatedUser();
   if (!user) return NextResponse.json({ error: "Inicia sesión para editar clientes." }, { status: 401 });
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
 
   const { id } = await context.params;
   if (!validId(id)) {
@@ -91,7 +87,7 @@ export async function DELETE(
 ) {
   const user = await authenticatedUser();
   if (!user) return NextResponse.json({ error: "Inicia sesión para desactivar clientes." }, { status: 401 });
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen de solicitud no válido." }, { status: 403 });
 
   const { id } = await context.params;
   if (!validId(id)) return NextResponse.json({ error: "Cliente no encontrado." }, { status: 404 });

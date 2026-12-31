@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthenticationError, AuthorizationError, requireAdmin, requireUser } from "@/lib/authz";
+import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, taxRates } from "@/lib/db/schema";
 import { taxRateInputSchema } from "@/lib/validation/tax-rate";
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: 403 });
     throw error;
   }
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -50,9 +51,4 @@ export async function POST(request: NextRequest) {
     entityId: rate.id,
   });
   return NextResponse.json({ taxRate: rate }, { status: 201 });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }

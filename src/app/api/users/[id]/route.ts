@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireAdmin } from "@/lib/api-auth";
+import { isSameOriginRequest, isUuid } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, users } from "@/lib/db/schema";
 
@@ -11,8 +12,7 @@ export async function PATCH(
 ) {
   const auth = await apiRequireAdmin();
   if ("response" in auth) return auth.response;
-  const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   }
 
@@ -39,7 +39,11 @@ export async function PATCH(
 
   try {
     const result = await db.transaction(async (tx) => {
-    const [current] = await tx.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, id)).limit(1);
+    const [current] = await tx
+      .select({ id: users.id, role: users.role, active: users.active })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
     if (!current) return null;
     if (auth.user.id === id && active === false) {
       throw new UserApiError("SELF_DEACTIVATE", "No puedes desactivar tu propia cuenta.");
@@ -49,11 +53,21 @@ export async function PATCH(
     }
 
     const values: Record<string, unknown> = { updatedAt: new Date() };
+    let revokeSessions = false;
     if (name !== undefined) values.name = name;
-    if (role !== undefined) values.role = role;
-    if (active !== undefined) values.active = active;
+    if (role !== undefined) {
+      values.role = role;
+      if (role !== current.role) revokeSessions = true;
+    }
+    if (active !== undefined) {
+      values.active = active;
+      if (active !== current.active) revokeSessions = true;
+    }
     if (password !== undefined) {
       values.passwordHash = await bcrypt.hash(password, 12);
+      revokeSessions = true;
+    }
+    if (revokeSessions) {
       values.sessionVersion = sql`${users.sessionVersion} + 1`;
     }
 
@@ -93,8 +107,4 @@ class UserApiError extends Error {
   constructor(_code: string, message: string) {
     super(message);
   }
-}
-
-function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }

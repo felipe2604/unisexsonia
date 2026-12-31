@@ -1,6 +1,8 @@
 import { apiRequireAdmin } from "@/lib/api-auth";
 import { assertSameOrigin, BackupError } from "@/lib/backup-format";
+import { db } from "@/lib/db";
 import { backupConnection, directDatabaseUrl, exportBackup } from "@/lib/db/backup";
+import { auditLog } from "@/lib/db/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +19,13 @@ export async function POST(request: Request) {
     const client = backupConnection(directDatabaseUrl(process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED));
     try {
       const backup = await exportBackup(client);
+      const rowCount = Object.values(backup.tables).reduce((sum, rows) => sum + rows.length, 0);
+      await db.insert(auditLog).values({
+        userId: auth.user.id,
+        action: "COPIA_SEGURIDAD_EXPORTADA",
+        entity: "SISTEMA",
+        details: { tables: Object.keys(backup.tables).length, rows: rowCount },
+      });
       return new Response(JSON.stringify(backup), {
         headers: {
           "Content-Type": "application/json; charset=utf-8",

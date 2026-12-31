@@ -15,7 +15,6 @@ import {
   Users,
   X,
   LogOut,
-  ReceiptText,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -25,8 +24,7 @@ const navigation = [
   { name: "Clientes", shortName: "Clientes", group: "Catálogo", href: "/clientes", icon: Users },
   { name: "Servicios", shortName: "Servicios", group: "Catálogo", href: "/catalogo-servicios", icon: Scissors },
   { name: "Productos", shortName: "Productos", group: "Catálogo", href: "/productos", icon: Package },
-  { name: "Caja", shortName: "Caja", group: "Caja y facturación", href: "/caja", icon: Banknote },
-  { name: "Facturación", shortName: "Facturas", group: "Caja y facturación", href: "/facturacion", icon: ReceiptText },
+  { name: "Caja y facturación", shortName: "Caja", group: "Caja y facturación", href: "/caja", icon: Banknote },
   { name: "Estadísticas", shortName: "Estadísticas", group: "Administración", href: "/estadisticas", icon: BarChart3 },
   { name: "Configuración", shortName: "Ajustes", group: "Administración", href: "/configuracion", icon: Settings },
 ];
@@ -40,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen salon:grid salon:grid-cols-[88px_minmax(0,1fr)]">
+    <div className="min-h-screen salon:grid salon:grid-cols-[96px_minmax(0,1fr)]">
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col bg-surface text-ink shadow-xl transition-transform duration-200 salon:sticky salon:top-0 salon:h-screen salon:w-auto salon:translate-x-0 salon:border-r salon:border-rule salon:shadow-none",
@@ -67,12 +65,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 py-5 salon:px-2 salon:py-3" aria-label="Navegación principal">
-          <div className="space-y-1 salon:space-y-2">
+          <div className="space-y-1 salon:space-y-1.5">
             {navigation.map((item, index) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const startsGroup = index === 0 || navigation[index - 1]?.group !== item.group;
               return (
-                <div key={item.href}>
-                  {index === 0 || navigation[index - 1]?.group !== item.group ? (
+                <div key={item.href} className={cn(startsGroup && index > 0 && "salon:mt-2 salon:border-t salon:border-rule/60 salon:pt-2")}>
+                  {startsGroup ? (
                     <p className="mb-2 mt-5 px-3 text-xs font-semibold text-muted first:mt-0 salon:sr-only">
                       {item.group}
                     </p>
@@ -83,13 +82,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     title={item.name}
                     className={cn(
-                      "group relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors salon:min-h-[64px] salon:flex-col salon:justify-center salon:gap-1 salon:px-1 salon:text-center salon:text-[10px] salon:leading-3",
+                      "group relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors duration-state-change salon:min-h-[62px] salon:flex-col salon:justify-center salon:gap-1 salon:px-1 salon:text-center salon:text-[10.5px] salon:leading-3",
                       active
-                        ? "bg-olive text-accent-ink shadow-sm"
+                        ? "bg-olive text-accent-ink shadow-sm ring-1 ring-olive/10"
                         : "text-muted hover:bg-paper-2 hover:text-ink",
                     )}
                   >
-                    <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                    <item.icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-state-change group-hover:scale-105" strokeWidth={1.8} aria-hidden="true" />
                     <span className="salon:hidden">{item.name}</span>
                     <span className="hidden salon:block">{item.shortName}</span>
                   </Link>
@@ -98,8 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </div>
         </nav>
-        <div className="hidden border-t border-rule px-2 py-4 text-center text-[10px] text-muted salon:block">
-          Sonia
+        <div className="hidden border-t border-rule/70 px-2 py-4 text-center salon:block">
+          <span className="mx-auto mb-1 block h-1 w-6 rounded-full bg-sand/70" aria-hidden="true" />
+          <span className="text-[10px] font-semibold tracking-wide text-muted">Sonia</span>
         </div>
       </aside>
 
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-rule bg-surface px-4 sm:px-6 salon:px-8">
+        <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-rule/80 bg-surface/95 px-4 backdrop-blur-sm sm:px-6 salon:px-8">
           <button
             type="button"
             className="grid h-10 w-10 place-items-center rounded-md border border-rule bg-surface text-ink salon:hidden"

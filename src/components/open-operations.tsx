@@ -304,41 +304,50 @@ export function OpenOperations({ initialOperationId = "", initialServiceId = "",
               </button>
             </form>
 
-            <section className="overflow-hidden rounded-lg border border-olive/10 bg-paper-2">
-              <h2 className="border-b border-olive/10 px-4 py-3 text-sm font-semibold">En curso ({operations.length})</h2>
-              <ul className="max-h-[55vh] divide-y divide-olive/10 overflow-y-auto">
-                {operations.map((operation) => (
-                  <li key={operation.id}>
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedId(operation.id); setItemId(""); }}
-                      className={`w-full px-4 py-3 text-left ${selectedId === operation.id ? "bg-cream" : "hover:bg-cream/60"}`}
-                    >
-                      <span className="block font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
-                      <span className="mt-1 block text-xs text-ink/55">
-                        {operation.status === "ABIERTA" ? "Abierto" : "Pendiente de cobro"}, {operation.lines.length} líneas
-                      </span>
-                    </button>
-                  </li>
-                ))}
+            <section className="overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
+              <h2 className="border-b border-rule/50 bg-paper-2/60 px-4 py-3 text-sm font-semibold text-ink">En curso ({operations.length})</h2>
+              <ul className="max-h-[55vh] divide-y divide-rule/40 overflow-y-auto">
+                {operations.map((operation) => {
+                  const isSelected = selectedId === operation.id;
+                  const isPending = operation.status === "PENDIENTE_COBRO";
+                  return (
+                    <li key={operation.id}>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedId(operation.id); setItemId(""); }}
+                        className={`w-full border-l-4 px-4 py-3 text-left ${isSelected ? "border-olive bg-olive/[0.05]" : "border-transparent hover:bg-paper-2/50"}`}
+                      >
+                        <span className="block font-medium text-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
+                        <span className="mt-2 flex items-center gap-2 text-xs text-muted">
+                          <span className={`rounded-full px-2 py-1 font-semibold ${isPending ? "bg-warning-container text-on-warning-container" : "bg-success-container text-success"}`}>
+                            {isPending ? "Pendiente de cobro" : "Abierto"}
+                          </span>
+                          <span className="tabular-nums">{operation.lines.length} líneas</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
                 {operations.length === 0 && <li className="px-4 py-5 text-sm text-ink/55">No hay servicios abiertos.</li>}
               </ul>
             </section>
           </aside>
 
-          <section className="min-w-0 rounded-lg border border-olive/10 bg-paper-2">
+          <section className="min-w-0 overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
             {!selected ? (
               <div className="grid min-h-64 place-items-center px-6 text-center">
                 <p className="text-sm text-ink/60">Abre una operación o selecciona una de la lista.</p>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-olive/10 px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/50 bg-paper-2/40 px-5 py-4">
                   <div>
                     <h2 className="font-semibold text-ink">{selected.clientName} {selected.clientLastName ?? ""}</h2>
-                    <p className="mt-1 text-xs text-ink/55">{selected.status === "ABIERTA" ? "En curso" : "Pendiente de cobro"}</p>
+                    <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${selected.status === "ABIERTA" ? "bg-success-container text-success" : "bg-warning-container text-on-warning-container"}`}>
+                      {selected.status === "ABIERTA" ? "En curso" : "Pendiente de cobro"}
+                    </span>
                   </div>
-                  <strong className="text-xl text-olive">{totals ? formatEuroCents(totals.totalCents) : "0,00 €"}</strong>
+                  <strong className="text-2xl font-semibold tabular-nums text-olive">{totals ? formatEuroCents(totals.totalCents) : "0,00 €"}</strong>
                 </div>
 
                 {selected.status === "ABIERTA" && (

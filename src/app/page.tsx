@@ -7,8 +7,11 @@ import {
   ArrowRight,
   Banknote,
   CalendarPlus,
+  Clock3,
+  Scissors,
   Users,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -26,13 +29,17 @@ type WeeklySummary = {
 };
 
 export default function Home() {
+  const { data: session } = useSession();
   const [today, setToday] = useState("");
+  const [greeting, setGreeting] = useState("Hola");
   const [openOperations, setOpenOperations] = useState<OperationSummary[]>([]);
   const [pendingOperations, setPendingOperations] = useState<OperationSummary[]>([]);
   const [income, setIncome] = useState("0");
   const [clientsAttended, setClientsAttended] = useState(0);
   const [weekly, setWeekly] = useState<WeeklySummary | null>(null);
   const [error, setError] = useState("");
+
+  const firstName = session?.user?.name?.trim().split(/\s+/)[0] ?? "";
 
   const pendingTotal = useMemo(
     () => pendingOperations.reduce(
@@ -43,19 +50,26 @@ export default function Home() {
   );
 
   useEffect(() => {
+    const now = new Date();
     setToday(new Intl.DateTimeFormat("es-ES", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric",
       timeZone: "Europe/Madrid",
-    }).format(new Date()));
+    }).format(now));
+    const hour = Number(new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hour12: false,
+      timeZone: "Europe/Madrid",
+    }).format(now));
+    setGreeting(hour < 13 ? "Buenos días" : hour < 20 ? "Buenas tardes" : "Buenas noches");
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Europe/Madrid",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).formatToParts(new Date());
+    }).formatToParts(now);
     const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
     const date = `${fields.year}-${fields.month}-${fields.day}`;
 
@@ -81,10 +95,12 @@ export default function Home() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8 salon:px-8">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-olive/15 pb-5">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-rule/60 pb-5">
           <div>
-            <p className="text-sm text-muted">{today}</p>
-            <h1 className="mt-1 text-[26px] leading-tight text-ink">Buenos días, Sonia</h1>
+            <p className="text-sm capitalize text-muted">{today}</p>
+            <h1 className="mt-1 text-[28px] leading-tight text-ink">
+              {greeting}{firstName ? `, ${firstName}` : ""}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <Link
@@ -150,25 +166,28 @@ export default function Home() {
                 Ver todos <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="overflow-hidden border-y border-olive/15 bg-surface">
+            <div className="overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
               {openOperations.length === 0 ? (
-                <div className="px-4 py-7">
+                <div className="flex flex-col items-center px-4 py-9 text-center">
+                  <span className="mb-3 grid h-11 w-11 place-items-center rounded-full bg-paper-2 text-olive">
+                    <Scissors className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <p className="font-semibold text-well-ink">No hay servicios abiertos</p>
                   <p className="mt-1 text-sm text-well-muted">Las nuevas operaciones aparecerán aquí.</p>
                 </div>
               ) : (
                 <>
-                  <div className="hidden grid-cols-[minmax(0,1fr)_120px_100px_92px] gap-4 border-b border-olive/10 px-4 py-2 text-xs font-semibold text-well-muted sm:grid">
+                  <div className="hidden grid-cols-[minmax(0,1fr)_120px_100px_92px] gap-4 border-b border-rule/50 bg-paper-2/60 px-4 py-2.5 text-xs font-semibold text-well-muted sm:grid">
                     <span>Cliente y servicio</span>
                     <span>Conceptos</span>
                     <span className="text-right">Total</span>
                     <span />
                   </div>
-                  <ul className="divide-y divide-olive/10">
+                  <ul className="divide-y divide-rule/40">
                     {openOperations.slice(0, 8).map((operation) => {
                       const total = calculateInclusiveTotals(operation.lines).totalCents;
                       return (
-                        <li key={operation.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_120px_100px_92px] sm:gap-4">
+                        <li key={operation.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-paper-2/50 sm:grid-cols-[minmax(0,1fr)_120px_100px_92px] sm:gap-4">
                           <div className="min-w-0">
                             <span className="block truncate text-sm font-semibold text-well-ink">{operation.clientName} {operation.clientLastName ?? ""}</span>
                             <span className="mt-0.5 block truncate text-xs text-well-muted sm:hidden">
@@ -194,20 +213,32 @@ export default function Home() {
             </div>
             <section aria-labelledby="pending-services-title" className="mt-7">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 id="pending-services-title" className="text-lg text-sand">Pendiente de cobro</h2>
+                <div className="flex items-center gap-2">
+                  <h2 id="pending-services-title" className="text-lg text-ink">Pendiente de cobro</h2>
+                  {pendingOperations.length > 0 && (
+                    <span className="rounded-full bg-warning-container px-2.5 py-0.5 text-xs font-semibold tabular-nums text-on-warning-container">
+                      {pendingOperations.length}
+                    </span>
+                  )}
+                </div>
                 <Link href="/citas?operaciones=1" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
                   Ver operaciones <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="border-y border-olive/15 bg-surface">
+              <div className="overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
                 {pendingOperations.length === 0 ? (
-                  <p className="px-4 py-5 text-sm text-well-muted">No hay cobros pendientes.</p>
+                  <div className="flex items-center gap-3 px-4 py-5 text-sm text-well-muted">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-2 text-sand">
+                      <Clock3 className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span>No hay cobros pendientes.</span>
+                  </div>
                 ) : (
-                  <ul className="divide-y divide-olive/10">
+                  <ul className="divide-y divide-rule/40">
                     {pendingOperations.slice(0, 5).map((operation) => {
                       const total = calculateInclusiveTotals(operation.lines).totalCents;
                       return (
-                        <li key={operation.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                        <li key={operation.id} className="flex items-center justify-between gap-4 border-l-4 border-sand/70 px-4 py-3.5 transition-colors hover:bg-paper-2/50">
                           <div className="min-w-0">
                             <span className="block truncate text-sm font-semibold text-well-ink">
                               {operation.clientName} {operation.clientLastName ?? ""}
@@ -228,28 +259,28 @@ export default function Home() {
 
           <aside aria-labelledby="cash-summary-title" className="min-w-0">
             <h2 id="cash-summary-title" className="mb-3 text-lg text-ink">Resumen de caja</h2>
-            <div className="border-y border-olive/15 bg-surface px-4">
-              <div className="border-b border-olive/10 py-4">
-                <p className="text-sm text-well-muted">Ingresos del día</p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-well-ink">{formatEuroCents(parseEuroCents(income))}</p>
+            <div className="overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
+              <div className="border-b border-rule/50 bg-olive/[0.04] px-5 py-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-olive">Ingresos del día</p>
+                <p className="mt-1.5 text-3xl font-semibold tabular-nums tracking-tight text-olive">{formatEuroCents(parseEuroCents(income))}</p>
               </div>
-              <dl className="divide-y divide-olive/10">
-                <div className="flex items-center justify-between gap-3 py-3">
+              <dl className="divide-y divide-rule/40 px-5">
+                <div className="flex items-center justify-between gap-3 py-3.5">
                   <dt className="text-sm text-well-muted">Clientes atendidos</dt>
                   <dd className="text-sm font-semibold tabular-nums text-well-ink">{clientsAttended}</dd>
                 </div>
-                <div className="flex items-center justify-between gap-3 py-3">
+                <div className="flex items-center justify-between gap-3 py-3.5">
                   <dt className="text-sm text-well-muted">Pendiente de cobro</dt>
                   <dd className="text-sm font-semibold tabular-nums text-well-ink">{formatEuroCents(pendingTotal)}</dd>
                 </div>
-                <div className="flex items-center justify-between gap-3 py-3">
+                <div className="flex items-center justify-between gap-3 py-3.5">
                   <dt className="text-sm text-well-muted">Operaciones pendientes</dt>
                   <dd className="text-sm font-semibold tabular-nums text-well-ink">{pendingOperations.length}</dd>
                 </div>
               </dl>
-              <Link href="/caja" className="flex min-h-11 items-center gap-2 border-t border-olive/10 text-sm font-semibold text-accent-deep hover:underline">
+              <Link href="/caja" className="flex min-h-12 items-center gap-2 border-t border-rule/50 bg-paper-2/60 px-5 text-sm font-semibold text-accent-deep transition-colors hover:bg-paper-2">
                 <Banknote className="h-4 w-4" />
-                Abrir caja
+                Abrir caja y facturación
                 <ArrowRight className="ml-auto h-4 w-4" />
               </Link>
             </div>

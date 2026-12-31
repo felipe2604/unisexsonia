@@ -4,16 +4,16 @@ import { apiRequireUser } from "@/lib/api-auth";
 import { appointmentOperationAction } from "@/lib/appointment-operation";
 import { db } from "@/lib/db";
 import { appointments, auditLog, clients, operations } from "@/lib/db/schema";
+import { isSameOriginRequest, isUuid } from "@/lib/request-security";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
   }
   const { id } = await context.params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!isUuid(id)) {
     return NextResponse.json({ error: "Cita no encontrada." }, { status: 404 });
   }
 

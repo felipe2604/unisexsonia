@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
+import { isSameOriginRequest, isUuid } from "@/lib/request-security";
 import { db } from "@/lib/db";
 import { auditLog, clients, operations, operationLines } from "@/lib/db/schema";
 import { openOperationSchema } from "@/lib/validation/operation";
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const status = request.nextUrl.searchParams.get("status");
   const id = request.nextUrl.searchParams.get("id");
-  if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (id && !isUuid(id)) {
     return NextResponse.json({ error: "Operación no válida." }, { status: 400 });
   }
   const validStatuses = ["ABIERTA", "PENDIENTE_COBRO", "COBRADA", "CANCELADA"] as const;
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
-  if (!sameOrigin(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
 
   let body: unknown;
   try {
@@ -98,9 +99,4 @@ export async function POST(request: NextRequest) {
 
   if (!operation) return NextResponse.json({ error: "El cliente no existe o está inactivo." }, { status: 404 });
   return NextResponse.json({ operation }, { status: 201 });
-}
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin !== null && new URL(origin).origin === new URL(request.url).origin;
 }

@@ -4,6 +4,7 @@ import { apiRequireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { invoiceLines, invoices, invoiceSeries } from "@/lib/db/schema";
 import { createInternalDocumentPdf, type DocumentSnapshot } from "@/lib/documents";
+import { isUuid } from "@/lib/request-security";
 
 export async function GET(
   request: NextRequest,
@@ -12,6 +13,7 @@ export async function GET(
   const auth = await apiRequireUser();
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
 
   const [row] = await db
     .select({
@@ -52,13 +54,15 @@ export async function GET(
   };
 
   const bytes = await createInternalDocumentPdf(document);
-  const filename = `${row.seriesName}-${row.number.toString().padStart(5, "0")}-no-fiscal.pdf`;
+  const safeSeriesName = row.seriesName.replace(/[^A-Za-z0-9._-]/g, "_");
+  const filename = `${safeSeriesName}-${row.number.toString().padStart(5, "0")}-no-fiscal.pdf`;
   return new NextResponse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="${filename}"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
