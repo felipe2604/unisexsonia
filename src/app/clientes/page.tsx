@@ -2,7 +2,9 @@
 
 import { AppShell } from "@/components/app-shell";
 import { DeleteRecordButton } from "@/components/delete-record-button";
+import { InactiveFilter } from "@/components/inactive-filter";
 import { useToast } from "@/components/toast-provider";
+import { visibleRecords } from "@/lib/active-records";
 import type { ClientInput } from "@/lib/validation/client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Search, UserRoundPlus, X } from "lucide-react";
@@ -38,6 +40,7 @@ export default function ClientsPage() {
   const toast = useToast();
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [query, setQuery] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -51,17 +54,18 @@ export default function ClientsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/clients?q=${encodeURIComponent(query)}&includeInactive=1`, { signal });
+      const response = await fetch(`/api/clients?q=${encodeURIComponent(query)}${showInactive ? "&includeInactive=1" : ""}`, { signal });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "No se pudieron cargar los clientes.");
+      if (signal?.aborted) return;
       setClients(result.clients);
     } catch (reason) {
-      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      if (signal?.aborted) return;
       setError(reason instanceof Error ? reason.message : "No se pudieron cargar los clientes.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [query]);
+  }, [query, showInactive]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,6 +180,7 @@ export default function ClientsPage() {
   }
 
   const formValues = editing ?? emptyClient;
+  const displayedClients = visibleRecords(clients, showInactive);
 
   return (
     <AppShell>
@@ -206,6 +211,8 @@ export default function ClientsPage() {
           />
         </div>
 
+        <InactiveFilter checked={showInactive} onChange={setShowInactive} />
+
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
         <section className="mt-4 overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
@@ -214,7 +221,7 @@ export default function ClientsPage() {
           </div>
           {loading ? (
             <p className="px-5 py-8 text-sm text-muted" role="status">Cargando clientes…</p>
-          ) : clients.length === 0 ? (
+          ) : displayedClients.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="font-medium text-ink">No hay clientes que mostrar</p>
               <p className="mt-1 text-sm text-muted">
@@ -223,7 +230,7 @@ export default function ClientsPage() {
             </div>
           ) : (
             <ul className="divide-y divide-rule/40">
-              {clients.map((client) => {
+              {displayedClients.map((client) => {
                 const initials = `${client.firstName?.[0] ?? ""}${client.lastName?.[0] ?? ""}`.toUpperCase() || "C";
                 return (
                 <li key={client.id} className="grid gap-3 px-5 py-4 transition-colors hover:bg-paper-2/40 sm:grid-cols-[1.4fr_1fr_1.2fr_auto] sm:items-center sm:gap-4">

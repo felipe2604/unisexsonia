@@ -2,7 +2,9 @@
 
 import { AppShell } from "@/components/app-shell";
 import { DeleteRecordButton } from "@/components/delete-record-button";
+import { InactiveFilter } from "@/components/inactive-filter";
 import { useToast } from "@/components/toast-provider";
+import { visibleRecords } from "@/lib/active-records";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -28,6 +30,7 @@ export default function ProductsPage() {
   const toast = useToast();
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
   const [products, setProducts] = useState<Product[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -36,23 +39,31 @@ export default function ProductsPage() {
   const [busy, setBusy] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const [productResponse, rateResponse] = await Promise.all([
-        fetch(isAdmin ? "/api/products?includeInactive=1" : "/api/products"),
-        fetch("/api/tax-rates"),
+        fetch(isAdmin ? "/api/products?includeInactive=1" : "/api/products", { signal }),
+        fetch("/api/tax-rates", { signal }),
       ]);
       const [productResult, rateResult] = await Promise.all([productResponse.json(), rateResponse.json()]);
       if (!productResponse.ok) throw new Error(productResult.error);
       if (!rateResponse.ok) throw new Error(rateResult.error);
+      if (signal?.aborted) return;
       setProducts(productResult.products);
       setRates(rateResult.taxRates);
     } catch (reason) {
+      if (signal?.aborted) return;
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el inventario.");
     }
   }, [isAdmin]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const displayedProducts = visibleRecords(products, isAdmin && showInactive);
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,9 +179,10 @@ export default function ProductsPage() {
           </div>
           {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">Añadir producto</button>}
         </div>
+        {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => {
+          {displayedProducts.map((product) => {
             const stockVal = Number(product.stock);
             const minVal = Number(product.minimumStock);
             const low = stockVal <= minVal;
@@ -225,7 +237,7 @@ export default function ProductsPage() {
               </article>
             );
           })}
-          {products.length === 0 && <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">No hay productos activos en el catálogo.</p>}
+          {displayedProducts.length === 0 && <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">{showInactive && isAdmin ? "No hay productos en el catálogo." : "No hay productos activos en el catálogo."}</p>}
         </div>
       </div>
 

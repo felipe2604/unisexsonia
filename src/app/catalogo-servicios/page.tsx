@@ -2,7 +2,9 @@
 
 import { AppShell } from "@/components/app-shell";
 import { DeleteRecordButton } from "@/components/delete-record-button";
+import { InactiveFilter } from "@/components/inactive-filter";
 import { useToast } from "@/components/toast-provider";
+import { visibleRecords } from "@/lib/active-records";
 import { Star } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -26,6 +28,7 @@ export default function ServicesPage() {
   const toast = useToast();
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
   const [services, setServices] = useState<ServiceRecord[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [editing, setEditing] = useState<ServiceRecord | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -33,12 +36,12 @@ export default function ServicesPage() {
   const [busy, setBusy] = useState(false);
   const [togglingServiceId, setTogglingServiceId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setError("");
     try {
       const [serviceResponse, rateResponse] = await Promise.all([
-        fetch(isAdmin ? "/api/services?includeInactive=1" : "/api/services"),
-        fetch("/api/tax-rates"),
+        fetch(isAdmin ? "/api/services?includeInactive=1" : "/api/services", { signal }),
+        fetch("/api/tax-rates", { signal }),
       ]);
       const [serviceResult, rateResult] = await Promise.all([
         serviceResponse.json(),
@@ -46,14 +49,22 @@ export default function ServicesPage() {
       ]);
       if (!serviceResponse.ok) throw new Error(serviceResult.error);
       if (!rateResponse.ok) throw new Error(rateResult.error);
+      if (signal?.aborted) return;
       setServices(serviceResult.services);
       setRates(rateResult.taxRates);
     } catch (reason) {
+      if (signal?.aborted) return;
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el catálogo.");
     }
   }, [isAdmin]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const displayedServices = visibleRecords(services, isAdmin && showInactive);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,6 +143,7 @@ export default function ServicesPage() {
             <h1 className="text-2xl font-semibold text-ink">Servicios</h1>
             <p className="mt-1 text-sm text-muted">Catálogo configurable</p>
           </div>
+          {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
           {isAdmin && (
             <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">
               Añadir servicio
@@ -145,10 +157,10 @@ export default function ServicesPage() {
           </p>
         )}
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {services.length === 0 ? (
-            <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">Aún no hay servicios en el catálogo.</p>
+          {displayedServices.length === 0 ? (
+            <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">{showInactive && isAdmin ? "No hay servicios en el catálogo." : "No hay servicios activos en el catálogo."}</p>
           ) : (
-            services.map((service) => (
+            displayedServices.map((service) => (
               <article key={service.id} className={`flex flex-col justify-between rounded-xl border border-rule/70 bg-surface p-5 shadow-sm transition-shadow hover:shadow-md ${service.active ? "" : "opacity-65"}`}>
                 <div>
                   <div className="flex items-start justify-between gap-3">
