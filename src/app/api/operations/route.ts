@@ -10,10 +10,15 @@ export async function GET(request: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const status = request.nextUrl.searchParams.get("status");
+  const id = request.nextUrl.searchParams.get("id");
+  if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return NextResponse.json({ error: "Operación no válida." }, { status: 400 });
+  }
   const validStatuses = ["ABIERTA", "PENDIENTE_COBRO", "COBRADA", "CANCELADA"] as const;
   const conditions = status && validStatuses.includes(status as (typeof validStatuses)[number])
     ? [eq(operations.status, status as (typeof validStatuses)[number])]
     : [];
+  if (id) conditions.push(eq(operations.id, id));
   const rows = await db
     .select({
       id: operations.id,

@@ -38,6 +38,7 @@ export async function PATCH(
         .select({ id: appointments.id, status: appointments.status })
         .from(appointments)
         .where(eq(appointments.id, id))
+        .for("update")
         .limit(1);
       if (!existing) return { type: "NOT_FOUND" as const };
       if (["CANCELADA", "COMPLETADA", "NO_PRESENTADO"].includes(existing.status)) {
@@ -75,13 +76,17 @@ export async function PATCH(
   const endsAt = new Date(startsAt.getTime() + data.durationMinutes * 60_000);
   const result = await db.transaction(async (tx) => {
     const [existing] = await tx
-      .select({ id: appointments.id, status: appointments.status })
+      .select({ id: appointments.id, status: appointments.status, clientId: appointments.clientId, operationId: appointments.operationId })
       .from(appointments)
       .where(eq(appointments.id, id))
+      .for("update")
       .limit(1);
     if (!existing) return { type: "NOT_FOUND" as const };
     if (!isScheduledAppointmentStatus(existing.status)) {
       return { type: "CLOSED" as const };
+    }
+    if (existing.operationId && existing.clientId !== data.clientId) {
+      return { type: "CLIENT_LINKED" as const };
     }
 
     const [client] = await tx
@@ -149,6 +154,9 @@ export async function PATCH(
   }
   if (result.type === "CLOSED") {
     return NextResponse.json({ error: "Solo se pueden editar citas programadas o confirmadas." }, { status: 409 });
+  }
+  if (result.type === "CLIENT_LINKED") {
+    return NextResponse.json({ error: "No se puede cambiar el cliente de una cita con una operación vinculada." }, { status: 409 });
   }
   if (result.type === "OVERLAP") {
     return NextResponse.json(

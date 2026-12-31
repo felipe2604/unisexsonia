@@ -235,6 +235,7 @@ export const appointments = pgTable(
     clientId: uuid("client_id")
       .notNull()
       .references(() => clients.id, { onDelete: "restrict" }),
+    operationId: uuid("operation_id").references(() => operations.id, { onDelete: "restrict" }),
     serviceId: uuid("service_id")
       .notNull()
       .references(() => services.id, { onDelete: "restrict" }),
@@ -249,6 +250,7 @@ export const appointments = pgTable(
   (table) => [
     index("appointments_starts_at_idx").on(table.startsAt),
     index("appointments_client_starts_at_idx").on(table.clientId, table.startsAt),
+    uniqueIndex("appointments_operation_unique").on(table.operationId),
     check("appointment_duration_positive", sql`${table.durationMinutes} > 0`),
     check("appointment_end_after_start", sql`${table.endsAt} > ${table.startsAt}`),
   ],

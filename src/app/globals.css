@@ -3,23 +3,24 @@
 @tailwind utilities;
 
 :root {
-  --color-background: #f8faf7;
-  --color-paper-2: #f2f4f1;
-  --color-paper-3: #eceeeb;
+  --color-background: #f8f6ef;
+  --color-paper-2: #f8f6ef;
+  --color-paper-3: #f8f6ef;
   --color-surface: #ffffff;
-  --color-surface-2: #e7e9e6;
-  --color-ink: #191c1b;
-  --color-muted: #414943;
-  --color-rule: #c1c9c1;
-  --color-well-ink: #191c1b;
-  --color-well-muted: #414943;
-  --color-well-rule: #c1c9c1;
+  --color-surface-2: #f8f6ef;
+  --color-ink: #20281f;
+  --color-muted: #566254;
+  --color-rule: #566254;
+  --color-well-ink: #20281f;
+  --color-well-muted: #566254;
+  --color-well-rule: #566254;
   --color-focus: #15422e;
   --color-accent-ink: #ffffff;
 }
 
 * {
   box-sizing: border-box;
+  transition: none !important;
 }
 
 html,
@@ -37,8 +38,13 @@ body {
   line-height: 1.5;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  animation: page-arrive 240ms ease-out both;
 }
 
+@keyframes page-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 h1,
 h2 {
   min-width: 0;

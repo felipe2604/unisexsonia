@@ -4,7 +4,7 @@ import { z } from "zod";
 import { findOverlappingAppointments, scheduledAppointmentStatuses } from "@/lib/appointment-overlap";
 import { apiRequireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { appointments, auditLog, clients, services } from "@/lib/db/schema";
+import { appointments, auditLog, clients, operations, services } from "@/lib/db/schema";
 import { appointmentInputSchema } from "@/lib/validation/appointment";
 
 const rangeSchema = z.object({
@@ -35,6 +35,8 @@ export async function GET(request: NextRequest) {
         id: appointments.id,
         clientId: appointments.clientId,
         serviceId: appointments.serviceId,
+        operationId: appointments.operationId,
+        operationStatus: operations.status,
         startsAt: appointments.startsAt,
         endsAt: appointments.endsAt,
         durationMinutes: appointments.durationMinutes,
@@ -47,6 +49,7 @@ export async function GET(request: NextRequest) {
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(services, eq(appointments.serviceId, services.id))
+      .leftJoin(operations, eq(appointments.operationId, operations.id))
       .where(and(lt(appointments.startsAt, to), gt(appointments.endsAt, from)))
       .orderBy(asc(appointments.startsAt))
       .limit(500);

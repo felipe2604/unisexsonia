@@ -79,6 +79,26 @@ export async function GET(request: NextRequest) {
     .orderBy(sql`count(distinct ${operations.id}) desc`)
     .limit(5);
 
+  const completedDate = sql`(${operations.completedAt} at time zone 'Europe/Madrid')::date`;
+  const completedFilter = and(
+    sql`${operations.status} in ('PENDIENTE_COBRO', 'COBRADA')`,
+    gte(completedDate, sql`${from}::date`),
+    lte(completedDate, sql`${to}::date`),
+  );
+  const [completed] = await db.select({
+    operations: sql<number>`count(*)::int`,
+    clients: sql<number>`count(distinct ${operations.clientId})::int`,
+  }).from(operations).where(completedFilter);
+  const completedServices = await db.select({
+    name: operationLines.description,
+    quantity: sql<string>`sum(${operationLines.quantity})`,
+  }).from(operationLines)
+    .innerJoin(operations, eq(operationLines.operationId, operations.id))
+    .where(and(completedFilter, eq(operationLines.type, "SERVICIO")))
+    .groupBy(operationLines.description)
+    .orderBy(sql`sum(${operationLines.quantity}) desc`, operationLines.description)
+    .limit(5);
+
   return NextResponse.json({
     period: { from, to },
     income: income.total,
@@ -88,6 +108,9 @@ export async function GET(request: NextRequest) {
     daily,
     topServices,
     frequentClients,
+    completedOperations: completed.operations,
+    completedClients: completed.clients,
+    completedServices,
   });
 }
 

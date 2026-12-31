@@ -2,11 +2,11 @@
 
 import { AppShell } from "@/components/app-shell";
 import { calculateInclusiveTotals, formatEuroCents, parseEuroCents } from "@/lib/money";
+import { mondayOfWeek } from "@/lib/week-summary";
 import {
   ArrowRight,
   Banknote,
   CalendarPlus,
-  CirclePlus,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +18,12 @@ type OperationSummary = {
   clientLastName: string | null;
   lines: { description: string; unitPrice: string; quantity: string; taxPercentage: string; discount: string }[];
 };
+type WeeklySummary = {
+  income: string;
+  completedOperations: number;
+  completedClients: number;
+  completedServices: { name: string; quantity: string }[];
+};
 
 export default function Home() {
   const [today, setToday] = useState("");
@@ -25,6 +31,7 @@ export default function Home() {
   const [pendingOperations, setPendingOperations] = useState<OperationSummary[]>([]);
   const [income, setIncome] = useState("0");
   const [clientsAttended, setClientsAttended] = useState(0);
+  const [weekly, setWeekly] = useState<WeeklySummary | null>(null);
   const [error, setError] = useState("");
 
   const pendingTotal = useMemo(
@@ -56,14 +63,16 @@ export default function Home() {
       fetch("/api/operations?status=ABIERTA").then((response) => response.json()),
       fetch("/api/operations?status=PENDIENTE_COBRO").then((response) => response.json()),
       fetch(`/api/stats?from=${date}&to=${date}`).then((response) => response.json()),
-    ]).then(([open, pending, daily]) => {
-      if (open.error || pending.error || daily.error) {
-        throw new Error(open.error ?? pending.error ?? daily.error);
+      fetch(`/api/stats?from=${mondayOfWeek(date)}&to=${date}`).then((response) => response.json()),
+    ]).then(([open, pending, daily, week]) => {
+      if (open.error || pending.error || daily.error || week.error) {
+        throw new Error(open.error ?? pending.error ?? daily.error ?? week.error);
       }
       setOpenOperations(open.operations);
       setPendingOperations(pending.operations);
       setIncome(daily.income);
       setClientsAttended(daily.clientsAttended);
+      setWeekly(week);
     }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : "No se pudo cargar el resumen.");
     });
@@ -94,23 +103,50 @@ export default function Home() {
               <Users className="h-4 w-4" />
               <span className="hidden sm:inline">Nuevo cliente</span>
             </Link>
-            <Link
-              href="/servicios-abiertos?nuevo=1"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper-2"
-            >
-              <CirclePlus className="h-4 w-4" />
-              Nuevo servicio
-            </Link>
           </div>
         </div>
 
         {error && <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
+        <section aria-labelledby="weekly-title" className="mb-8 rounded-lg bg-olive p-6 text-accent-ink sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold">Peluquería Unisex Sonia</p>
+              <h2 id="weekly-title" className="mt-2 text-display-lg-mobile sm:text-display-lg">Tu semana en el salón</h2>
+              <p className="mt-2 text-sm text-accent-ink/80">Trabajo finalizado e ingresos desde el lunes hasta hoy.</p>
+            </div>
+            <Link href="/estadisticas" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-accent-ink/50 px-4 text-sm font-semibold hover:bg-accent-ink/10">
+              Ver estadísticas <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          {weekly ? (
+            <div className="mt-6 grid gap-4 border-t border-accent-ink/20 pt-6 sm:grid-cols-3">
+              <div><p className="text-sm text-accent-ink/80">Operaciones finalizadas</p><p className="mt-2 text-3xl font-semibold">{weekly.completedOperations}</p></div>
+              <div><p className="text-sm text-accent-ink/80">Clientes atendidos</p><p className="mt-2 text-3xl font-semibold">{weekly.completedClients}</p></div>
+              <div><p className="text-sm text-accent-ink/80">Ingresos cobrados</p><p className="mt-2 text-3xl font-semibold">{formatEuroCents(parseEuroCents(weekly.income))}</p></div>
+            </div>
+          ) : !error ? <p role="status" className="mt-6 text-sm">Cargando resumen semanal…</p> : null}
+          {weekly && (
+            <div className="mt-6 border-t border-accent-ink/20 pt-4">
+              <h3 className="text-sm font-semibold">Servicios realizados</h3>
+              {weekly.completedServices.length ? (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {weekly.completedServices.map((service) => (
+                    <li key={service.name} className="rounded-full border border-accent-ink/30 px-3 py-2 text-sm">
+                      {service.name} · {Number(service.quantity).toLocaleString("es-ES", { maximumFractionDigits: 3 })}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-2 text-sm text-accent-ink/80">Todavía no hay servicios finalizados esta semana.</p>}
+            </div>
+          )}
+        </section>
+
         <div className="grid gap-8 salon:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.8fr)]">
           <section aria-labelledby="open-services-title" className="min-w-0">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 id="open-services-title" className="text-lg text-ink">Servicios abiertos</h2>
-              <Link href="/servicios-abiertos" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
+              <Link href="/citas?operaciones=1" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
                 Ver todos <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -145,7 +181,7 @@ export default function Home() {
                           <span className="hidden text-right text-sm tabular-nums text-well-ink sm:block">{operation.lines.length}</span>
                           <div className="flex items-center justify-end gap-3">
                             <span className="text-sm font-semibold tabular-nums text-well-ink">{formatEuroCents(total)}</span>
-                            <Link href="/servicios-abiertos" className="text-sm font-semibold text-accent-deep hover:underline" aria-label={`Continuar servicio de ${operation.clientName}`}>
+                            <Link href={`/citas?operacion=${encodeURIComponent(operation.id)}`} className="text-sm font-semibold text-accent-deep hover:underline" aria-label={`Continuar servicio de ${operation.clientName}`}>
                               Abrir
                             </Link>
                           </div>
@@ -159,7 +195,7 @@ export default function Home() {
             <section aria-labelledby="pending-services-title" className="mt-7">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 id="pending-services-title" className="text-lg text-sand">Pendiente de cobro</h2>
-                <Link href="/servicios-abiertos" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
+                <Link href="/citas?operaciones=1" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-olive hover:underline">
                   Ver operaciones <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { OpenOperations } from "@/components/open-operations";
 import { useToast } from "@/components/toast-provider";
 import {
   CalendarDays,
@@ -23,6 +24,8 @@ type Appointment = {
   id: string;
   clientId: string;
   serviceId: string;
+  operationId: string | null;
+  operationStatus: "ABIERTA" | "PENDIENTE_COBRO" | "COBRADA" | "CANCELADA" | null;
   startsAt: string;
   endsAt: string;
   durationMinutes: number;
@@ -92,6 +95,20 @@ export default function AppointmentsPage() {
   const [agendaAvailable, setAgendaAvailable] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [operationBusy, setOperationBusy] = useState(false);
+  const [operationPanel, setOperationPanel] = useState<{ id: string; serviceId: string } | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("operaciones") || params.has("operacion")) {
+      setOperationPanel({ id: params.get("operacion") ?? "", serviceId: "" });
+      window.history.replaceState({}, "", "/citas");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (operationPanel) document.getElementById("operaciones")?.scrollIntoView();
+  }, [operationPanel]);
 
   const selectedAppointment = useMemo(
     () => appointments.find((appointment) => appointment.id === selectedAppointmentId) ?? null,
@@ -331,6 +348,26 @@ export default function AppointmentsPage() {
     }
   }
 
+  async function openAppointmentOperation(appointment: Appointment) {
+    setOperationBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/appointments/${appointment.id}/operation`, { method: "POST" });
+      const result = await readJson(response);
+      if (!response.ok) throw new Error(errorMessage(result, "No se pudo abrir la operación."));
+      if (!isRecord(result.operation) || typeof result.operation.id !== "string") {
+        throw new Error("El servidor no devolvió la operación.");
+      }
+      setOperationPanel({ id: result.operation.id, serviceId: response.status === 201 ? appointment.serviceId : "" });
+      if (response.status === 201) toast.success("Operación abierta. Añade los servicios y productos realizados.");
+      await loadAppointments();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo abrir la operación.");
+    } finally {
+      setOperationBusy(false);
+    }
+  }
+
   const title = view === "month" ? monthFormatter.format(selectedDate) : view === "day"
     ? dayFormatter.format(selectedDate)
     : `${shortDayFormatter.format(startOfWeek(selectedDate))} — ${dayFormatter.format(addDays(startOfWeek(selectedDate), 6))}`;
@@ -412,6 +449,9 @@ export default function AppointmentsPage() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               Nueva cita
             </button>
+            <button type="button" onClick={() => setOperationPanel({ id: "", serviceId: "" })} className="min-h-11 rounded-full border border-rule bg-surface px-5 text-label-lg text-ink hover:bg-paper-2">
+              Operaciones en curso
+            </button>
           </div>
         </div>
 
@@ -473,6 +513,8 @@ export default function AppointmentsPage() {
                 appointment={selectedAppointment}
                 onEdit={() => startEdit(selectedAppointment)}
                 onStatusChange={(status) => void updateStatus(selectedAppointment, status)}
+                onOperation={() => void openAppointmentOperation(selectedAppointment)}
+                operationBusy={operationBusy}
               />
             ) : (
               <div className="py-2">
@@ -490,6 +532,14 @@ export default function AppointmentsPage() {
             )}
           </aside>
         </div>
+        {operationPanel && (
+          <OpenOperations
+            key={`${operationPanel.id}:${operationPanel.serviceId}`}
+            initialOperationId={operationPanel.id}
+            initialServiceId={operationPanel.serviceId}
+            onOperationsChanged={() => void loadAppointments()}
+          />
+        )}
       </div>
 
       {formOpen && (
@@ -886,10 +936,14 @@ function AppointmentDetails({
   appointment,
   onEdit,
   onStatusChange,
+  onOperation,
+  operationBusy,
 }: {
   appointment: Appointment;
   onEdit: () => void;
   onStatusChange: (status: "CONFIRMADA" | "COMPLETADA" | "CANCELADA") => void;
+  onOperation: () => void;
+  operationBusy: boolean;
 }) {
   const status = statusPresentation[appointment.status];
   const closed = ["CANCELADA", "COMPLETADA", "NO_PRESENTADO"].includes(appointment.status);
@@ -924,6 +978,13 @@ function AppointmentDetails({
           <p className="mt-1 whitespace-pre-wrap text-body-sm text-muted">{appointment.notes}</p>
         </div>
       )}
+      {appointment.operationStatus === "COBRADA" ? (
+        <p className="mt-4 text-body-sm text-muted">Operación cobrada.</p>
+      ) : (appointment.operationId && appointment.operationStatus !== "CANCELADA") || !["CANCELADA", "NO_PRESENTADO"].includes(appointment.status) ? (
+        <button type="button" disabled={operationBusy} onClick={onOperation} className="mt-5 min-h-11 w-full rounded-full bg-olive px-4 text-label-lg text-accent-ink hover:bg-olive/90 disabled:opacity-50">
+          {operationBusy ? "Abriendo…" : appointment.operationId && appointment.operationStatus !== "CANCELADA" ? "Ver operación" : "Crear operación"}
+        </button>
+      ) : null}
       {!closed && (
         <div className="mt-5 grid gap-2 border-t border-rule pt-4">
           {appointment.status === "PROGRAMADA" && (

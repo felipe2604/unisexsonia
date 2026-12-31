@@ -7,7 +7,6 @@ import {
   BarChart3,
   Banknote,
   CalendarDays,
-  ClipboardPlus,
   ConciergeBell,
   Menu,
   Package,
@@ -22,7 +21,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "Servicios abiertos", shortName: "Abiertos", group: "Jornada", href: "/servicios-abiertos", icon: ClipboardPlus },
   { name: "Agenda", shortName: "Citas", group: "Jornada", href: "/citas", icon: CalendarDays },
   { name: "Clientes", shortName: "Clientes", group: "Catálogo", href: "/clientes", icon: Users },
   { name: "Servicios", shortName: "Servicios", group: "Catálogo", href: "/catalogo-servicios", icon: Scissors },
