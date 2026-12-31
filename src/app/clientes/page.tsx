@@ -211,8 +211,6 @@ export default function ClientsPage() {
           />
         </div>
 
-        <InactiveFilter checked={showInactive} onChange={setShowInactive} />
-
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
         <section className="mt-4 overflow-hidden rounded-xl border border-rule/70 bg-surface shadow-sm">
@@ -271,6 +269,7 @@ export default function ClientsPage() {
             </ul>
           )}
         </section>
+        <InactiveFilter checked={showInactive} onChange={setShowInactive} />
       </div>
 
       {historyOpen && history && (

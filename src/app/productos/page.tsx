@@ -1,10 +1,12 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { CatalogViewControls, NameSortButton } from "@/components/catalog-view-controls";
 import { DeleteRecordButton } from "@/components/delete-record-button";
 import { InactiveFilter } from "@/components/inactive-filter";
 import { useToast } from "@/components/toast-provider";
 import { visibleRecords } from "@/lib/active-records";
+import { sortByName, type CatalogView, type NameOrder } from "@/lib/catalog-view";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -31,6 +33,8 @@ export default function ProductsPage() {
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
   const [products, setProducts] = useState<Product[]>([]);
   const [showInactive, setShowInactive] = useState(false);
+  const [view, setView] = useState<CatalogView>("cards");
+  const [nameOrder, setNameOrder] = useState<NameOrder>("asc");
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -169,6 +173,22 @@ export default function ProductsPage() {
     }
   }
 
+  function productActions(product: Product) {
+    if (!isAdmin) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" checked={product.active} disabled={togglingProductId === product.id}
+            onChange={() => void toggleProduct(product)}
+            aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`} className="h-4 w-4 accent-olive" />
+          {product.active ? "Activo" : "Inactivo"}
+        </label>
+        <button type="button" onClick={() => { setEditing(product); setFormOpen(true); setError(""); }} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive hover:bg-paper-2">Editar</button>
+        {product.active && <button type="button" onClick={() => setStockProduct(product)} className="min-h-9 rounded-full bg-olive px-3 text-xs font-semibold text-accent-ink shadow-sm hover:bg-olive/90">Stock</button>}
+      </div>
+    );
+  }
+
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
@@ -179,8 +199,39 @@ export default function ProductsPage() {
           </div>
           {isAdmin && <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">Añadir producto</button>}
         </div>
-        {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+        <CatalogViewControls view={view} onChange={setView} />
+        {view === "list" && displayedProducts.length > 0 ? (
+          <div className="mt-5 overflow-x-auto rounded-xl border border-rule/70 bg-surface shadow-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="border-b border-rule/50 bg-paper-2/60 text-xs text-muted">
+                <tr>
+                  <th scope="col" aria-sort={nameOrder === "asc" ? "ascending" : "descending"} className="px-5">
+                    <NameSortButton order={nameOrder} onChange={setNameOrder} />
+                  </th>
+                  <th scope="col" className="px-4 py-3">Stock</th>
+                  <th scope="col" className="px-4 py-3">Precio</th>
+                  <th scope="col" className="px-4 py-3">Estado</th>
+                  {isAdmin && <th scope="col" className="px-4 py-3">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-rule/40">
+                {sortByName(displayedProducts, nameOrder).map((product) => {
+                  const low = Number(product.stock) <= Number(product.minimumStock);
+                  return (
+                    <tr key={product.id} className={product.active ? "" : "opacity-65"}>
+                      <td className="px-5 py-4"><span className="font-semibold text-ink">{product.name}</span><span className="block text-xs text-muted">{product.brand || product.category || "Producto"}</span></td>
+                      <td className="px-4 py-4 tabular-nums">{product.stock} {product.unit}<span className="block text-xs text-muted">Mín: {product.minimumStock}</span></td>
+                      <td className="px-4 py-4 tabular-nums">{product.salePrice} €<span className="block text-xs text-muted">IVA {product.taxPercentage ?? "—"}%</span></td>
+                      <td className="px-4 py-4">{!product.active ? "Inactivo" : low ? "Stock bajo" : "Disponible"}</td>
+                      {isAdmin && <td className="px-4 py-4">{productActions(product)}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {displayedProducts.map((product) => {
             const stockVal = Number(product.stock);
@@ -214,31 +265,15 @@ export default function ProductsPage() {
                     <p className="text-lg font-semibold tabular-nums text-olive">{product.salePrice} €</p>
                     <span className="text-xs tabular-nums text-muted">IVA {product.taxPercentage ?? "—"}%</span>
                   </div>
-                  {isAdmin && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
-                        <input
-                          type="checkbox"
-                          checked={product.active}
-                          disabled={togglingProductId === product.id}
-                          onChange={() => void toggleProduct(product)}
-                          aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`}
-                          className="h-4 w-4 accent-olive"
-                        />
-                        {product.active ? "Activo" : "Inactivo"}
-                      </label>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => { setEditing(product); setFormOpen(true); setError(""); }} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2">Editar</button>
-                        {product.active && <button type="button" onClick={() => setStockProduct(product)} className="min-h-9 rounded-full bg-olive px-3 text-xs font-semibold text-accent-ink shadow-sm hover:bg-olive/90">Stock</button>}
-                      </div>
-                    </div>
-                  )}
+                  {isAdmin && <div className="mt-3">{productActions(product)}</div>}
                 </div>
               </article>
             );
           })}
           {displayedProducts.length === 0 && <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">{showInactive && isAdmin ? "No hay productos en el catálogo." : "No hay productos activos en el catálogo."}</p>}
         </div>
+        )}
+        {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
       </div>
 
       {formOpen && (

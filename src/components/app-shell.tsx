@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { AppointmentNotifications } from "@/components/appointment-notifications";
 
 const navigation = [
   { name: "Agenda", shortName: "Citas", group: "Jornada", href: "/citas", icon: CalendarDays },
@@ -129,6 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="font-semibold text-ink">{currentPage?.name ?? (pathname === "/" ? "Inicio" : "Gestión")}</span>
           </div>
           <div className="ml-auto flex items-center gap-3">
+            {status === "authenticated" && <AppointmentNotifications />}
             <button
               type="button"
               onClick={() => void signOut({ callbackUrl: "/login" })}

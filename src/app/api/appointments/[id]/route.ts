@@ -5,14 +5,35 @@ import {
   isScheduledAppointmentStatus,
   scheduledAppointmentStatuses,
 } from "@/lib/appointment-overlap";
+import { confirmationOperationAction } from "@/lib/appointment-operation";
 import { apiRequireUser } from "@/lib/api-auth";
 import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
-import { appointments, auditLog, clients, services } from "@/lib/db/schema";
+import { appointmentFields } from "@/lib/db/appointment-fields";
+import { appointments, auditLog, clients, operationLines, operations, services } from "@/lib/db/schema";
+import { serviceLineSnapshot } from "@/lib/db/service-line";
 import {
   appointmentInputSchema,
   appointmentStatusUpdateSchema,
 } from "@/lib/validation/appointment";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await apiRequireUser();
+  if ("response" in auth) return auth.response;
+  const { id } = await context.params;
+  if (!validId(id)) return NextResponse.json({ error: "Cita no encontrada." }, { status: 404 });
+
+  const [appointment] = await db.select(appointmentFields).from(appointments)
+    .innerJoin(clients, eq(appointments.clientId, clients.id))
+    .innerJoin(services, eq(appointments.serviceId, services.id))
+    .leftJoin(operations, eq(appointments.operationId, operations.id))
+    .where(eq(appointments.id, id)).limit(1);
+  if (!appointment) return NextResponse.json({ error: "Cita no encontrada." }, { status: 404 });
+  return NextResponse.json({ appointment }, { headers: { "Cache-Control": "no-store" } });
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -36,7 +57,13 @@ export async function PATCH(
   if (statusUpdate.success) {
     const result = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: appointments.id, status: appointments.status })
+        .select({
+          id: appointments.id,
+          status: appointments.status,
+          clientId: appointments.clientId,
+          serviceId: appointments.serviceId,
+          operationId: appointments.operationId,
+        })
         .from(appointments)
         .where(eq(appointments.id, id))
         .for("update")
@@ -46,9 +73,67 @@ export async function PATCH(
         return { type: "CLOSED" as const };
       }
 
+      let operationId = existing.operationId;
+      if (statusUpdate.data.status === "CONFIRMADA") {
+        let operation: { id: string; status: typeof operations.$inferSelect.status } | undefined;
+        if (operationId) {
+          [operation] = await tx.select({ id: operations.id, status: operations.status })
+            .from(operations).where(eq(operations.id, operationId)).for("update").limit(1);
+          if (!operation) throw new Error("La operación vinculada a la cita no existe.");
+        }
+        let hasService = false;
+        if (operation && operation.status !== "CANCELADA") {
+          const [line] = await tx.select({ id: operationLines.id }).from(operationLines)
+            .where(and(eq(operationLines.operationId, operation.id), eq(operationLines.serviceId, existing.serviceId)))
+            .limit(1);
+          hasService = !!line;
+        }
+        const action = confirmationOperationAction(operation?.status ?? null, hasService);
+        if (action === "locked") return { type: "OPERATION_LOCKED" as const };
+        if (action === "create" || action === "add") {
+          if (action === "create") {
+            const [client] = await tx.select({ id: clients.id }).from(clients)
+              .where(and(eq(clients.id, existing.clientId), eq(clients.active, true))).limit(1);
+            if (!client) return { type: "CLIENT_NOT_FOUND" as const };
+          }
+          const snapshot = await serviceLineSnapshot(tx, existing.serviceId);
+          if (snapshot.error) return { type: snapshot.error };
+
+          if (action === "create") {
+            const [created] = await tx.insert(operations)
+              .values({ clientId: existing.clientId, openedBy: auth.user.id }).returning();
+            operationId = created.id;
+            await tx.insert(auditLog).values({
+              userId: auth.user.id,
+              action: "OPERACION_ABIERTA",
+              entity: "OPERACION",
+              entityId: created.id,
+              details: { appointmentId: id },
+            });
+          }
+          if (!operationId) throw new Error("No se pudo determinar la operación de la cita.");
+          const [line] = await tx.insert(operationLines).values({
+            operationId,
+            type: "SERVICIO",
+            serviceId: snapshot.service.id,
+            description: snapshot.service.name,
+            quantity: "1",
+            unitPrice: snapshot.service.price,
+            taxPercentage: snapshot.taxPercentage,
+          }).returning();
+          await tx.insert(auditLog).values({
+            userId: auth.user.id,
+            action: "LINEA_OPERACION_ANADIDA",
+            entity: "OPERACION",
+            entityId: operationId,
+            details: { lineId: line.id, type: line.type },
+          });
+        }
+      }
+
       const [updated] = await tx
         .update(appointments)
-        .set({ status: statusUpdate.data.status, updatedAt: new Date() })
+        .set({ status: statusUpdate.data.status, operationId, updatedAt: new Date() })
         .where(eq(appointments.id, id))
         .returning();
       await tx.insert(auditLog).values({
@@ -63,6 +148,18 @@ export async function PATCH(
     if (result.type === "NOT_FOUND") return NextResponse.json({ error: "Cita no encontrada." }, { status: 404 });
     if (result.type === "CLOSED") {
       return NextResponse.json({ error: "La cita ya está cerrada y no se puede modificar." }, { status: 409 });
+    }
+    if (result.type === "OPERATION_LOCKED") {
+      return NextResponse.json({ error: "La operación está pendiente de cobro o cobrada y no contiene el servicio de la cita. Revisa la operación antes de confirmar." }, { status: 409 });
+    }
+    if (result.type === "CLIENT_NOT_FOUND") {
+      return NextResponse.json({ error: "El cliente no existe o está inactivo." }, { status: 404 });
+    }
+    if (result.type === "SERVICE_NOT_AVAILABLE") {
+      return NextResponse.json({ error: "El servicio no existe, está inactivo o no tiene un impuesto configurado." }, { status: 400 });
+    }
+    if (result.type === "TAX_NOT_AVAILABLE") {
+      return NextResponse.json({ error: "El tipo impositivo no está disponible." }, { status: 400 });
     }
     return NextResponse.json({ appointment: result.appointment });
   }

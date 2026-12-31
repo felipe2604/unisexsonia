@@ -1,10 +1,12 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { CatalogViewControls, NameSortButton } from "@/components/catalog-view-controls";
 import { DeleteRecordButton } from "@/components/delete-record-button";
 import { InactiveFilter } from "@/components/inactive-filter";
 import { useToast } from "@/components/toast-provider";
 import { visibleRecords } from "@/lib/active-records";
+import { sortByName, type CatalogView, type NameOrder } from "@/lib/catalog-view";
 import { Star } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -29,6 +31,8 @@ export default function ServicesPage() {
   const isAdmin = session?.user?.role === "ADMINISTRADOR";
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [showInactive, setShowInactive] = useState(false);
+  const [view, setView] = useState<CatalogView>("cards");
+  const [nameOrder, setNameOrder] = useState<NameOrder>("asc");
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [editing, setEditing] = useState<ServiceRecord | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -135,6 +139,21 @@ export default function ServicesPage() {
     }
   }
 
+  function serviceActions(service: ServiceRecord) {
+    if (!isAdmin) return null;
+    return (
+      <div className="flex items-center gap-2">
+        <label className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" checked={service.active} disabled={togglingServiceId === service.id}
+            onChange={() => void toggleService(service)}
+            aria-label={`${service.active ? "Desactivar" : "Activar"} ${service.name}`} className="h-4 w-4 accent-olive" />
+          {service.active ? "Activo" : "Inactivo"}
+        </label>
+        <button type="button" onClick={() => { setEditing(service); setFormOpen(true); setError(""); }} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive hover:bg-paper-2">Editar</button>
+      </div>
+    );
+  }
+
   return (
     <AppShell>
       <div className="mx-auto max-w-[1100px] px-4 py-6 lg:px-8 lg:py-8">
@@ -143,7 +162,6 @@ export default function ServicesPage() {
             <h1 className="text-2xl font-semibold text-ink">Servicios</h1>
             <p className="mt-1 text-sm text-muted">Catálogo configurable</p>
           </div>
-          {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
           {isAdmin && (
             <button type="button" onClick={() => { setEditing(null); setFormOpen(true); setError(""); }} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-olive/90">
               Añadir servicio
@@ -156,6 +174,41 @@ export default function ServicesPage() {
             Configura primero los tipos impositivos en Configuración para poder crear servicios.
           </p>
         )}
+        <CatalogViewControls view={view} onChange={setView} />
+        {view === "list" && displayedServices.length > 0 ? (
+          <div className="mt-5 overflow-x-auto rounded-xl border border-rule/70 bg-surface shadow-sm">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="border-b border-rule/50 bg-paper-2/60 text-xs text-muted">
+                <tr>
+                  <th scope="col" aria-sort={nameOrder === "asc" ? "ascending" : "descending"} className="px-5">
+                    <NameSortButton order={nameOrder} onChange={setNameOrder} />
+                  </th>
+                  <th scope="col" className="px-4 py-3">Duración</th>
+                  <th scope="col" className="px-4 py-3">Precio</th>
+                  <th scope="col" className="px-4 py-3">Estado</th>
+                  {isAdmin && <th scope="col" className="px-4 py-3">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-rule/40">
+                {sortByName(displayedServices, nameOrder).map((service) => (
+                  <tr key={service.id} className={service.active ? "" : "opacity-65"}>
+                    <td className="px-5 py-4">
+                      <span className="flex items-center gap-2 font-semibold text-ink">
+                        {service.name}
+                        {service.favorite && <Star className="h-4 w-4 shrink-0 fill-sand/30 text-sand" aria-label="Favorito" />}
+                      </span>
+                      {service.description && <span className="block text-xs text-muted">{service.description}</span>}
+                    </td>
+                    <td className="px-4 py-4">{service.durationMinutes ? `${service.durationMinutes} min` : "—"}</td>
+                    <td className="px-4 py-4 tabular-nums">{service.price} €<span className="block text-xs text-muted">IVA {service.taxPercentage ?? "—"}%</span></td>
+                    <td className="px-4 py-4">{service.active ? "Activo" : "Inactivo"}</td>
+                    {isAdmin && <td className="px-4 py-4">{serviceActions(service)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {displayedServices.length === 0 ? (
             <p className="rounded-xl border border-rule/70 bg-surface p-8 text-center text-sm text-muted shadow-sm sm:col-span-2 lg:col-span-3">{showInactive && isAdmin ? "No hay servicios en el catálogo." : "No hay servicios activos en el catálogo."}</p>
@@ -182,28 +235,14 @@ export default function ServicesPage() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule/40 pt-3">
                   <p className="text-lg font-semibold tabular-nums text-olive">{service.price} €</p>
-                  {isAdmin && (
-                    <div className="flex items-center gap-2">
-                      <label className="flex min-h-9 items-center gap-1.5 text-xs text-muted">
-                        <input
-                          type="checkbox"
-                          checked={service.active}
-                          disabled={togglingServiceId === service.id}
-                          onChange={() => void toggleService(service)}
-                          aria-label={`${service.active ? "Desactivar" : "Activar"} ${service.name}`}
-                          className="h-4 w-4 accent-olive"
-                        />
-                        {service.active ? "Activo" : "Inactivo"}
-                      </label>
-                      <button type="button" onClick={() => { setEditing(service); setFormOpen(true); setError(""); }} className="min-h-9 rounded-full border border-rule/80 px-3 text-xs font-semibold text-olive transition-colors hover:bg-paper-2">Editar</button>
-                    </div>
-                  )}
+                  {serviceActions(service)}
                 </div>
               </article>
             ))
           )}
         </div>
-
+        )}
+        {isAdmin && <InactiveFilter checked={showInactive} onChange={setShowInactive} />}
       </div>
 
       {formOpen && (

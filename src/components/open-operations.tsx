@@ -148,6 +148,7 @@ export function OpenOperations({ initialOperationId = "", initialServiceId = "",
       setNotice("");
       toast.success("Línea añadida.");
       await load();
+      onOperationsChanged?.();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo añadir la línea.");
     } finally {
@@ -211,6 +212,7 @@ export function OpenOperations({ initialOperationId = "", initialServiceId = "",
       setNotice("");
       toast.success(action === "DELETE" ? "Línea eliminada." : "Línea actualizada.");
       await load();
+      onOperationsChanged?.();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo actualizar la línea.");
     } finally {

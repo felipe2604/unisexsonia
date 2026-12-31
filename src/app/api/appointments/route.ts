@@ -5,6 +5,7 @@ import { findOverlappingAppointments, scheduledAppointmentStatuses } from "@/lib
 import { apiRequireUser } from "@/lib/api-auth";
 import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
+import { appointmentFields } from "@/lib/db/appointment-fields";
 import { appointments, auditLog, clients, operations, services } from "@/lib/db/schema";
 import { appointmentInputSchema } from "@/lib/validation/appointment";
 
@@ -32,21 +33,7 @@ export async function GET(request: NextRequest) {
   const to = new Date(parsedRange.data.to);
   try {
     const records = await db
-      .select({
-        id: appointments.id,
-        clientId: appointments.clientId,
-        serviceId: appointments.serviceId,
-        operationId: appointments.operationId,
-        operationStatus: operations.status,
-        startsAt: appointments.startsAt,
-        endsAt: appointments.endsAt,
-        durationMinutes: appointments.durationMinutes,
-        status: appointments.status,
-        notes: appointments.notes,
-        clientFirstName: clients.firstName,
-        clientLastName: clients.lastName,
-        serviceName: services.name,
-      })
+      .select(appointmentFields)
       .from(appointments)
       .innerJoin(clients, eq(appointments.clientId, clients.id))
       .innerJoin(services, eq(appointments.serviceId, services.id))

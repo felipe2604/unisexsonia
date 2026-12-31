@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { apiRequireUser } from "@/lib/api-auth";
 import { isSameOriginRequest } from "@/lib/request-security";
 import { db } from "@/lib/db";
-import { auditLog, operationLines, operations, products, services, taxRates } from "@/lib/db/schema";
+import { auditLog, operationLines, operations, products, taxRates } from "@/lib/db/schema";
+import { serviceLineSnapshot } from "@/lib/db/service-line";
 import { operationLineInputSchema } from "@/lib/validation/operation";
 
 export async function POST(
@@ -45,27 +46,12 @@ export async function POST(
     const quantity = parsed.data.quantity.replace(",", ".");
 
     if (parsed.data.type === "SERVICIO") {
-      const [service] = await tx
-        .select({
-          id: services.id,
-          name: services.name,
-          price: services.price,
-          taxRateId: services.taxRateId,
-        })
-        .from(services)
-        .where(and(eq(services.id, parsed.data.itemId), eq(services.active, true)))
-        .limit(1);
-      if (!service?.taxRateId) return { error: "SERVICE_NOT_AVAILABLE" as const };
-      const [rate] = await tx
-        .select({ percentage: taxRates.percentage })
-        .from(taxRates)
-        .where(and(eq(taxRates.id, service.taxRateId), eq(taxRates.active, true)))
-        .limit(1);
-      if (!rate) return { error: "TAX_NOT_AVAILABLE" as const };
-      serviceId = service.id;
-      description = service.name;
-      unitPrice = service.price;
-      taxPercentage = rate.percentage;
+      const snapshot = await serviceLineSnapshot(tx, parsed.data.itemId);
+      if (snapshot.error) return { error: snapshot.error };
+      serviceId = snapshot.service.id;
+      description = snapshot.service.name;
+      unitPrice = snapshot.service.price;
+      taxPercentage = snapshot.taxPercentage;
     } else {
       const [product] = await tx
         .select({

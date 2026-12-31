@@ -39,7 +39,11 @@ Desde la edición se pueden eliminar definitivamente clientes, productos y servi
 
 Los listados ocultan los registros inactivos por defecto; marca **Mostrar inactivos** para incluirlos. En productos y servicios esta opción está disponible para administradores.
 
-En **Agenda**, selecciona una cita y pulsa **Crear operación** para abrirla para ese cliente. El servicio de la cita queda seleccionado para añadirlo; también pueden añadirse otros servicios o productos. Desde **Operaciones en curso** se gestionan las operaciones anteriores, se finalizan y se cobran, incluso las que no proceden de una cita. Confirmar o finalizar la cita sigue siendo una acción independiente.
+En productos y servicios se puede alternar entre tarjetas y listado. En el listado, pulsa **Nombre** para cambiar entre orden ascendente y descendente.
+
+En **Agenda**, al confirmar una cita se crea su operación y se añade automáticamente el servicio reservado. Si ya existe una operación abierta, se reutiliza sin duplicar el servicio; si está pendiente de cobro o cobrada y no contiene ese servicio, hay que revisarla antes de confirmar. Cambiar después el servicio de la cita no modifica las líneas de la operación: hay que revisarlas manualmente. También se puede abrir una operación manualmente desde la cita y añadir otros servicios o productos. Desde **Operaciones en curso** se gestionan las operaciones anteriores, se finalizan y se cobran, incluso las que no proceden de una cita. Finalizar la cita sigue siendo una acción independiente.
+
+La campana muestra, agrupados por cita, los avisos de citas programadas o confirmadas desde hoy en horario de Madrid: pendientes de confirmar, sin operación o cuya operación no contiene el servicio reservado. Una operación cancelada cuenta como ausente. Pulsa un aviso para editar la cita y confirmarla o revisar su operación. Los avisos se actualizan automáticamente y desaparecen al resolverlos.
 
 La portada resume la semana en horario de Madrid, del lunes a hoy: las operaciones y clientes corresponden a servicios finalizados (pendientes de cobro o cobrados), mientras que los ingresos corresponden a pagos registrados en ese periodo. Los servicios se agrupan por descripción y cantidad.
 

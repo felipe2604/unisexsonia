@@ -13,8 +13,10 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { AppointmentStatus } from "@/lib/validation/appointment";
+import { APPOINTMENTS_CHANGED_EVENT } from "@/lib/appointment-notifications";
 import { appointmentViewSchema, type AppointmentView } from "@/lib/validation/appointment-preference";
 import { addDays, dateKey, getRange, monthGrid, moveCalendarDate, startOfDay, startOfWeek } from "./calendar";
 
@@ -96,6 +98,8 @@ export default function AppointmentsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [operationBusy, setOperationBusy] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [operationRevision, setOperationRevision] = useState(0);
   const [operationPanel, setOperationPanel] = useState<{ id: string; serviceId: string } | null>(null);
 
   useEffect(() => {
@@ -233,7 +237,7 @@ export default function AppointmentsPage() {
     }
   }, [selectedDate, startCreate]);
 
-  function startEdit(appointment: Appointment) {
+  const startEdit = useCallback((appointment: Appointment) => {
     setEditing(appointment);
     setForm({
       clientId: appointment.clientId,
@@ -245,7 +249,21 @@ export default function AppointmentsPage() {
     setConflicts([]);
     setError("");
     setFormOpen(true);
-  }
+  }, []);
+
+  const openNotificationAppointment = useCallback((appointment: Appointment) => {
+    setSelectedDate(startOfDay(new Date(appointment.startsAt)));
+    setSelectedAppointmentId(appointment.id);
+    startEdit(appointment);
+  }, [startEdit]);
+
+  const hasUnsavedChanges = !!editing && (
+    form.clientId !== editing.clientId ||
+    form.serviceId !== editing.serviceId ||
+    form.startsAt !== toLocalDateTimeInput(editing.startsAt) ||
+    form.durationMinutes !== editing.durationMinutes ||
+    form.notes !== (editing.notes ?? "")
+  );
 
   function moveDate(amount: number) {
     setSelectedDate((current) => moveCalendarDate(current, view, amount));
@@ -319,6 +337,7 @@ export default function AppointmentsPage() {
       setSelectedAppointmentId(result.appointment.id);
       setFormOpen(false);
       setEditing(null);
+      window.dispatchEvent(new Event(APPOINTMENTS_CHANGED_EVENT));
       toast.success(result.hasOverlap === true
         ? "Cita guardada con solapamiento confirmado."
         : editing ? "Cita actualizada." : "Cita agendada.");
@@ -333,6 +352,7 @@ export default function AppointmentsPage() {
   async function updateStatus(appointment: Appointment, status: "CONFIRMADA" | "COMPLETADA" | "CANCELADA") {
     if (status === "CANCELADA" && !window.confirm(`¿Cancelar la cita de ${appointment.clientFirstName}?`)) return;
     setError("");
+    setStatusBusy(true);
     try {
       const response = await fetch(`/api/appointments/${appointment.id}`, {
         method: "PATCH",
@@ -341,10 +361,22 @@ export default function AppointmentsPage() {
       });
       const result = await readJson(response);
       if (!response.ok) throw new Error(errorMessage(result, `Error del servidor (${response.status}).`));
-      toast.success(status === "CANCELADA" ? "Cita cancelada." : status === "COMPLETADA" ? "Cita marcada como realizada." : "Cita confirmada.");
+      window.dispatchEvent(new Event(APPOINTMENTS_CHANGED_EVENT));
+      toast.success(status === "CANCELADA" ? "Cita cancelada." : status === "COMPLETADA" ? "Cita marcada como realizada." : "Cita confirmada con el servicio en la operación.");
+      if (status === "CONFIRMADA" && operationPanel && (!operationPanel.id || operationPanel.id === appointment.operationId)) {
+        if (operationPanel.id && isRecord(result.appointment) && typeof result.appointment.operationId === "string" && result.appointment.operationId !== operationPanel.id) {
+          setOperationPanel({ id: result.appointment.operationId, serviceId: "" });
+        } else {
+          setOperationRevision((revision) => revision + 1);
+        }
+      }
       await loadAppointments();
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo actualizar la cita.");
+      return false;
+    } finally {
+      setStatusBusy(false);
     }
   }
 
@@ -360,9 +392,12 @@ export default function AppointmentsPage() {
       }
       setOperationPanel({ id: result.operation.id, serviceId: response.status === 201 ? appointment.serviceId : "" });
       if (response.status === 201) toast.success("Operación abierta. Añade los servicios y productos realizados.");
+      window.dispatchEvent(new Event(APPOINTMENTS_CHANGED_EVENT));
       await loadAppointments();
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo abrir la operación.");
+      return false;
     } finally {
       setOperationBusy(false);
     }
@@ -374,6 +409,9 @@ export default function AppointmentsPage() {
 
   return (
     <AppShell>
+      <Suspense fallback={null}>
+        <OpenNotificationAppointment onOpen={openNotificationAppointment} onError={setError} />
+      </Suspense>
       <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 salon:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
           <div className="flex flex-wrap items-center gap-4">
@@ -515,6 +553,7 @@ export default function AppointmentsPage() {
                 onStatusChange={(status) => void updateStatus(selectedAppointment, status)}
                 onOperation={() => void openAppointmentOperation(selectedAppointment)}
                 operationBusy={operationBusy}
+                statusBusy={statusBusy}
               />
             ) : (
               <div className="py-2">
@@ -534,10 +573,13 @@ export default function AppointmentsPage() {
         </div>
         {operationPanel && (
           <OpenOperations
-            key={`${operationPanel.id}:${operationPanel.serviceId}`}
+            key={`${operationPanel.id}:${operationPanel.serviceId}:${operationRevision}`}
             initialOperationId={operationPanel.id}
             initialServiceId={operationPanel.serviceId}
-            onOperationsChanged={() => void loadAppointments()}
+            onOperationsChanged={() => {
+              window.dispatchEvent(new Event(APPOINTMENTS_CHANGED_EVENT));
+              void loadAppointments();
+            }}
           />
         )}
       </div>
@@ -580,6 +622,11 @@ export default function AppointmentsPage() {
                   setConflicts([]);
                 }}
               />
+              {editing?.operationId && form.serviceId && form.serviceId !== editing.serviceId && (
+                <p role="alert" className="text-body-sm text-on-warning-container">
+                  Cambiar el servicio de la cita no modifica la operación vinculada. Revisa sus líneas para evitar importes incorrectos.
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
                 <label className="grid gap-1.5 text-label-lg text-ink">
                   Fecha y hora *
@@ -615,6 +662,32 @@ export default function AppointmentsPage() {
                 </div>
               )}
               {error && <p role="alert" className="text-body-sm text-red-700">{error}</p>}
+              {editing && (
+                <div className="grid gap-2 border-t border-rule pt-4">
+                  {hasUnsavedChanges && <p className="text-body-sm text-muted">Guarda o descarta los cambios antes de gestionar la operación.</p>}
+                  {editing.status === "PROGRAMADA" ? (
+                    <button type="button" disabled={hasUnsavedChanges || statusBusy || operationBusy || saving} onClick={() => void updateStatus(editing, "CONFIRMADA").then((success) => {
+                      if (success) { setFormOpen(false); setEditing(null); }
+                    })} className="min-h-11 rounded-full bg-olive px-5 text-label-lg text-accent-ink disabled:opacity-50">
+                      Confirmar cita y preparar operación
+                    </button>
+                  ) : !editing.operationId || editing.operationStatus === "CANCELADA" ? (
+                    <button type="button" disabled={hasUnsavedChanges || statusBusy || operationBusy || saving} onClick={() => void updateStatus(editing, "CONFIRMADA").then((success) => {
+                      if (success) { setFormOpen(false); setEditing(null); }
+                    })} className="min-h-11 rounded-full bg-olive px-5 text-label-lg text-accent-ink disabled:opacity-50">
+                      Crear operación con el servicio
+                    </button>
+                  ) : editing.operationStatus === "COBRADA" ? (
+                    <p className="text-body-sm text-muted">La operación está cobrada y no se pueden modificar sus líneas.</p>
+                  ) : (
+                    <button type="button" disabled={hasUnsavedChanges || statusBusy || operationBusy || saving} onClick={() => void openAppointmentOperation(editing).then((success) => {
+                      if (success) { setFormOpen(false); setEditing(null); }
+                    })} className="min-h-11 rounded-full bg-olive px-5 text-label-lg text-accent-ink disabled:opacity-50">
+                      Revisar operación y servicios
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap justify-end gap-2 border-t border-rule pt-4">
                 <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-label-lg text-ink hover:bg-paper-2">Cancelar</button>
                 {conflicts.length > 0 ? (
@@ -633,6 +706,48 @@ export default function AppointmentsPage() {
       )}
     </AppShell>
   );
+}
+
+function OpenNotificationAppointment({ onOpen, onError }: {
+  onOpen: (appointment: Appointment) => void;
+  onError: (message: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const query = searchParams.toString();
+  const id = searchParams.get("editar");
+
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(`/api/appointments/${encodeURIComponent(id)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await readResponse<{ appointment: Appointment }>(response);
+        if (controller.signal.aborted) return;
+        if (!["PROGRAMADA", "CONFIRMADA"].includes(result.appointment.status)) {
+          throw new Error("La cita ya está cerrada y no se puede editar.");
+        }
+        onOpen(result.appointment);
+      } catch (reason) {
+        if (controller.signal.aborted) return;
+        onError(reason instanceof Error ? reason.message : "No se pudo abrir la cita.");
+      } finally {
+        if (!controller.signal.aborted) {
+          const remaining = new URLSearchParams(query);
+          remaining.delete("editar");
+          const suffix = remaining.toString();
+          router.replace(suffix ? `/citas?${suffix}` : "/citas", { scroll: false });
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [id, onError, onOpen, query, router]);
+
+  return null;
 }
 
 function SearchablePicker({
@@ -938,12 +1053,14 @@ function AppointmentDetails({
   onStatusChange,
   onOperation,
   operationBusy,
+  statusBusy,
 }: {
   appointment: Appointment;
   onEdit: () => void;
   onStatusChange: (status: "CONFIRMADA" | "COMPLETADA" | "CANCELADA") => void;
   onOperation: () => void;
   operationBusy: boolean;
+  statusBusy: boolean;
 }) {
   const status = statusPresentation[appointment.status];
   const closed = ["CANCELADA", "COMPLETADA", "NO_PRESENTADO"].includes(appointment.status);
@@ -957,7 +1074,7 @@ function AppointmentDetails({
           <p className="mt-1 text-body-sm text-muted">{appointment.serviceName}</p>
         </div>
         {!closed && (
-          <button type="button" onClick={onEdit} aria-label="Editar cita" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper-2 text-ink hover:bg-paper-3">
+          <button type="button" disabled={statusBusy} onClick={onEdit} aria-label="Editar cita" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper-2 text-ink hover:bg-paper-3 disabled:opacity-50">
             <Pencil className="h-4 w-4" />
           </button>
         )}
@@ -981,21 +1098,21 @@ function AppointmentDetails({
       {appointment.operationStatus === "COBRADA" ? (
         <p className="mt-4 text-body-sm text-muted">Operación cobrada.</p>
       ) : (appointment.operationId && appointment.operationStatus !== "CANCELADA") || !["CANCELADA", "NO_PRESENTADO"].includes(appointment.status) ? (
-        <button type="button" disabled={operationBusy} onClick={onOperation} className="mt-5 min-h-11 w-full rounded-full bg-olive px-4 text-label-lg text-accent-ink hover:bg-olive/90 disabled:opacity-50">
+        <button type="button" disabled={operationBusy || statusBusy} onClick={onOperation} className="mt-5 min-h-11 w-full rounded-full bg-olive px-4 text-label-lg text-accent-ink hover:bg-olive/90 disabled:opacity-50">
           {operationBusy ? "Abriendo…" : appointment.operationId && appointment.operationStatus !== "CANCELADA" ? "Ver operación" : "Crear operación"}
         </button>
       ) : null}
       {!closed && (
         <div className="mt-5 grid gap-2 border-t border-rule pt-4">
           {appointment.status === "PROGRAMADA" && (
-            <button type="button" onClick={() => onStatusChange("CONFIRMADA")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-olive px-4 text-label-lg text-accent-ink hover:bg-olive/90">
+            <button type="button" disabled={statusBusy || operationBusy} onClick={() => onStatusChange("CONFIRMADA")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-olive px-4 text-label-lg text-accent-ink hover:bg-olive/90 disabled:opacity-50">
               <Check className="h-4 w-4" /> Confirmar cita
             </button>
           )}
-          <button type="button" onClick={() => onStatusChange("COMPLETADA")} className="min-h-10 rounded-full border border-rule px-4 text-label-sm text-ink hover:bg-paper-2">
+          <button type="button" disabled={statusBusy || operationBusy} onClick={() => onStatusChange("COMPLETADA")} className="min-h-10 rounded-full border border-rule px-4 text-label-sm text-ink hover:bg-paper-2 disabled:opacity-50">
             Marcar como realizada
           </button>
-          <button type="button" onClick={() => onStatusChange("CANCELADA")} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-label-sm text-red-700 hover:bg-red-50">
+          <button type="button" disabled={statusBusy || operationBusy} onClick={() => onStatusChange("CANCELADA")} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-label-sm text-red-700 hover:bg-red-50 disabled:opacity-50">
             <X className="h-4 w-4" /> Cancelar cita
           </button>
         </div>
