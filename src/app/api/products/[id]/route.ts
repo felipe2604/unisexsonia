@@ -78,6 +78,27 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   return NextResponse.json({ product: result.product });
 }
 
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const user = await admin();
+  if (user instanceof NextResponse) return user;
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Origen no válido." }, { status: 403 });
+  const { id } = await context.params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Producto no encontrado." }, { status: 404 });
+
+  const product = await db.transaction(async (tx) => {
+    const [updated] = await tx.update(products)
+      .set({ active: false, updatedAt: new Date() })
+      .where(eq(products.id, id)).returning({ id: products.id });
+    if (!updated) return null;
+    await tx.insert(auditLog).values({
+      userId: user.id, action: "PRODUCTO_DESACTIVADO", entity: "PRODUCTO", entityId: id,
+    });
+    return updated;
+  });
+  if (!product) return NextResponse.json({ error: "Producto no encontrado." }, { status: 404 });
+  return NextResponse.json({ success: true });
+}
+
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }

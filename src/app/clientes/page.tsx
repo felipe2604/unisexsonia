@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { useToast } from "@/components/toast-provider";
 import type { ClientInput } from "@/lib/validation/client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -90,6 +91,7 @@ export default function ClientsPage() {
 
   async function saveClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError("");
     const formData = new FormData(event.currentTarget);
@@ -316,7 +318,7 @@ export default function ClientsPage() {
           <section role="dialog" aria-modal="true" aria-labelledby="client-editor-title" className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-rule bg-surface p-5 shadow-xl sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <h2 id="client-editor-title" className="text-xl font-semibold text-ink">{editing ? "Editar cliente" : "Nuevo cliente"}</h2>
-              <button type="button" onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="grid h-9 w-9 place-items-center rounded-full bg-paper-2 text-muted hover:bg-paper-3"><X className="h-4 w-4" /></button>
+              <button type="button" disabled={saving} onClick={() => setEditorOpen(false)} aria-label="Cerrar formulario" className="grid h-9 w-9 place-items-center rounded-full bg-paper-2 text-muted hover:bg-paper-3 disabled:opacity-50"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={saveClient} className="grid gap-4 sm:grid-cols-2">
               <Field label="Nombre *" name="firstName" required defaultValue={formValues.firstName} />
@@ -337,7 +339,14 @@ export default function ClientsPage() {
               )}
               {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
               <div className="flex justify-end gap-2 border-t border-rule/50 pt-4 sm:col-span-2">
-                <button type="button" onClick={() => setEditorOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2">Cancelar</button>
+                {editing && !editing.isGeneric && (
+                  <DeleteRecordButton kind="clients" id={editing.id} name={`${editing.firstName} ${editing.lastName ?? ""}`.trim()} active={editing.active} disabled={saving} onBusyChange={setSaving} onComplete={async () => {
+                    setEditorOpen(false);
+                    setEditing(null);
+                    await loadClients();
+                  }} />
+                )}
+                <button type="button" disabled={saving} onClick={() => setEditorOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2 disabled:opacity-50">Cancelar</button>
                 <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm hover:bg-olive/90 disabled:opacity-60">
                   {saving ? "Guardando…" : "Guardar cliente"}
                 </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { useToast } from "@/components/toast-provider";
 import { useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -55,6 +56,7 @@ export default function ProductsPage() {
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const formData = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -252,7 +254,12 @@ export default function ProductsPage() {
             </div>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded border border-olive/20 px-4">Cancelar</button>
+              {editing && <DeleteRecordButton kind="products" id={editing.id} name={editing.name} active={editing.active} disabled={busy} onBusyChange={setBusy} onComplete={async () => {
+                setFormOpen(false);
+                setEditing(null);
+                await load();
+              }} />}
+              <button type="button" disabled={busy} onClick={() => setFormOpen(false)} className="min-h-11 rounded border border-olive/20 px-4 disabled:opacity-50">Cancelar</button>
               <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded bg-olive px-4 font-semibold text-accent-ink disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
             </div>
           </form>

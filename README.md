@@ -35,6 +35,8 @@ El proyecto contiene autenticación privada con credenciales, gestión de client
 
 También incluye gestión avanzada de usuarios, historial de operaciones por cliente, cancelación de operaciones abiertas o pendientes con reversión de consumos, y combinaciones de servicios.
 
+Desde la edición se pueden eliminar definitivamente clientes, productos y servicios sin datos relacionados. Si tienen citas, operaciones, movimientos de inventario o asociaciones, se ofrece desactivarlos para conservar el historial; los registros inactivos pueden reactivarse. El cliente genérico está protegido. La eliminación de productos y servicios requiere permisos de administrador.
+
 En **Agenda**, selecciona una cita y pulsa **Crear operación** para abrirla para ese cliente. El servicio de la cita queda seleccionado para añadirlo; también pueden añadirse otros servicios o productos. Desde **Operaciones en curso** se gestionan las operaciones anteriores, se finalizan y se cobran, incluso las que no proceden de una cita. Confirmar o finalizar la cita sigue siendo una acción independiente.
 
 La portada resume la semana en horario de Madrid, del lunes a hoy: las operaciones y clientes corresponden a servicios finalizados (pendientes de cobro o cobrados), mientras que los ingresos corresponden a pagos registrados en ese periodo. Los servicios se agrupan por descripción y cantidad.

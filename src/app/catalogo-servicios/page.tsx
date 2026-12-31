@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { useToast } from "@/components/toast-provider";
 import { Star } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -56,6 +57,7 @@ export default function ServicesPage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -219,7 +221,12 @@ export default function ServicesPage() {
             </label>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2 border-t border-rule/50 pt-3">
-              <button type="button" onClick={() => setFormOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2">Cancelar</button>
+              {editing && <DeleteRecordButton kind="services" id={editing.id} name={editing.name} active={editing.active} disabled={busy} onBusyChange={setBusy} onComplete={async () => {
+                setFormOpen(false);
+                setEditing(null);
+                await load();
+              }} />}
+              <button type="button" disabled={busy} onClick={() => setFormOpen(false)} className="min-h-11 rounded-full border border-rule px-5 text-sm font-medium hover:bg-paper-2 disabled:opacity-50">Cancelar</button>
               <button type="submit" disabled={busy || !rates.length} className="min-h-11 rounded-full bg-olive px-5 text-sm font-semibold text-accent-ink shadow-sm hover:bg-olive/90 disabled:opacity-50">{busy ? "Guardando…" : "Guardar"}</button>
             </div>
           </form>
